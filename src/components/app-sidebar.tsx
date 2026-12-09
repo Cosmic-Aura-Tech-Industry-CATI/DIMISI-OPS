@@ -74,10 +74,10 @@ const employeeNav = {
   main: [
     { title: "Dashboard", url: "/employee", icon: LayoutDashboard },
     { title: "Tasks", url: "/employee/tasks", icon: ListTodo },
-    { title: "Dimisi-Learnings", url: "/employee/learnings", icon: GraduationCap },
     { title: "Pending Review", url: "/employee/pending-review", icon: ClipboardCheck },
     { title: "Completed Tasks", url: "/employee/completed", icon: CheckCircle2 },
     { title: "Rejected Tasks", url: "/employee/rejected", icon: XCircle },
+    { title: "Dimisi-Learnings", url: "/employee/learnings", icon: GraduationCap },
   ],
   insights: [
     { title: "Statistics", url: "/employee/statistics", icon: LineChart },
