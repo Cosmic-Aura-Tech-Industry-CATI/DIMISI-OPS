@@ -8,6 +8,7 @@ import {
   Landmark,
   ListTodo,
   FolderKanban,
+  GraduationCap,
   ClipboardCheck,
   Trophy,
   Activity,
@@ -56,6 +57,7 @@ const adminNav = {
     { title: "Tasks", url: "/admin/tasks", icon: ListTodo },
     { title: "Project Management", url: "/admin/projects", icon: FolderKanban },
     { title: "Task Reviews", url: "/admin/task-reviews", icon: ClipboardCheck },
+    { title: "Dimisi-Learnings", url: "/admin/learnings", icon: GraduationCap },
     { title: "Leaderboard", url: "/admin/leaderboard", icon: Trophy },
   ],
   insights: [
@@ -75,6 +77,7 @@ const employeeNav = {
     { title: "Pending Review", url: "/employee/pending-review", icon: ClipboardCheck },
     { title: "Completed Tasks", url: "/employee/completed", icon: CheckCircle2 },
     { title: "Rejected Tasks", url: "/employee/rejected", icon: XCircle },
+    { title: "Dimisi-Learnings", url: "/employee/learnings", icon: GraduationCap },
   ],
   insights: [
     { title: "Statistics", url: "/employee/statistics", icon: LineChart },
@@ -164,6 +167,7 @@ export function AppSidebar({ role }: { role: Role }) {
                       <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
                         <Link
                           to={item.url}
+                          activeOptions={{ exact: item.url === `/${role}` }}
                           onClick={closeOnMobile}
                           aria-current={active ? "page" : undefined}
                           className={cn(
