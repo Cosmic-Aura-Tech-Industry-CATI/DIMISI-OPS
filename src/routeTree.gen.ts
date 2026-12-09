@@ -21,6 +21,7 @@ import { Route as AdminActivityRouteImport } from './routes/admin.activity'
 import { Route as AdminAuditLogsRouteImport } from './routes/admin.audit-logs'
 import { Route as AdminDepartmentsRouteImport } from './routes/admin.departments'
 import { Route as AdminLeaderboardRouteImport } from './routes/admin.leaderboard'
+import { Route as AdminLearningsRouteImport } from './routes/admin.learnings'
 import { Route as AdminNoticesRouteImport } from './routes/admin.notices'
 import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
 import { Route as AdminProfileRouteImport } from './routes/admin.profile'
@@ -33,6 +34,7 @@ import { Route as EmployeeIndexRouteImport } from './routes/employee.index'
 import { Route as EmployeeCompletedRouteImport } from './routes/employee.completed'
 import { Route as EmployeeHistoryRouteImport } from './routes/employee.history'
 import { Route as EmployeeLeaderboardRouteImport } from './routes/employee.leaderboard'
+import { Route as EmployeeLearningsRouteImport } from './routes/employee.learnings'
 import { Route as EmployeeNoticesRouteImport } from './routes/employee.notices'
 import { Route as EmployeeNotificationsRouteImport } from './routes/employee.notifications'
 import { Route as EmployeePendingRouteImport } from './routes/employee.pending'
@@ -123,6 +125,11 @@ const AdminLeaderboardRoute = AdminLeaderboardRouteImport.update({
   path: '/leaderboard',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminLearningsRoute = AdminLearningsRouteImport.update({
+  id: '/learnings',
+  path: '/learnings',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminNoticesRoute = AdminNoticesRouteImport.update({
   id: '/notices',
   path: '/notices',
@@ -181,6 +188,11 @@ const EmployeeHistoryRoute = EmployeeHistoryRouteImport.update({
 const EmployeeLeaderboardRoute = EmployeeLeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
+  getParentRoute: () => EmployeeRoute,
+} as any)
+const EmployeeLearningsRoute = EmployeeLearningsRouteImport.update({
+  id: '/learnings',
+  path: '/learnings',
   getParentRoute: () => EmployeeRoute,
 } as any)
 const EmployeeNoticesRoute = EmployeeNoticesRouteImport.update({
@@ -342,6 +354,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/departments': typeof AdminDepartmentsRoute
   '/admin/leaderboard': typeof AdminLeaderboardRoute
+  '/admin/learnings': typeof AdminLearningsRoute
   '/admin/notices': typeof AdminNoticesRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/profile': typeof AdminProfileRoute
@@ -353,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/employee/completed': typeof EmployeeCompletedRoute
   '/employee/history': typeof EmployeeHistoryRoute
   '/employee/leaderboard': typeof EmployeeLeaderboardRoute
+  '/employee/learnings': typeof EmployeeLearningsRoute
   '/employee/notices': typeof EmployeeNoticesRoute
   '/employee/notifications': typeof EmployeeNotificationsRoute
   '/employee/pending': typeof EmployeePendingRoute
@@ -395,6 +409,7 @@ export interface FileRoutesByTo {
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/departments': typeof AdminDepartmentsRoute
   '/admin/leaderboard': typeof AdminLeaderboardRoute
+  '/admin/learnings': typeof AdminLearningsRoute
   '/admin/notices': typeof AdminNoticesRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/profile': typeof AdminProfileRoute
@@ -406,6 +421,7 @@ export interface FileRoutesByTo {
   '/employee/completed': typeof EmployeeCompletedRoute
   '/employee/history': typeof EmployeeHistoryRoute
   '/employee/leaderboard': typeof EmployeeLeaderboardRoute
+  '/employee/learnings': typeof EmployeeLearningsRoute
   '/employee/notices': typeof EmployeeNoticesRoute
   '/employee/notifications': typeof EmployeeNotificationsRoute
   '/employee/pending': typeof EmployeePendingRoute
@@ -449,6 +465,7 @@ export interface FileRoutesById {
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/departments': typeof AdminDepartmentsRoute
   '/admin/leaderboard': typeof AdminLeaderboardRoute
+  '/admin/learnings': typeof AdminLearningsRoute
   '/admin/notices': typeof AdminNoticesRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/profile': typeof AdminProfileRoute
@@ -460,6 +477,7 @@ export interface FileRoutesById {
   '/employee/completed': typeof EmployeeCompletedRoute
   '/employee/history': typeof EmployeeHistoryRoute
   '/employee/leaderboard': typeof EmployeeLeaderboardRoute
+  '/employee/learnings': typeof EmployeeLearningsRoute
   '/employee/notices': typeof EmployeeNoticesRoute
   '/employee/notifications': typeof EmployeeNotificationsRoute
   '/employee/pending': typeof EmployeePendingRoute
@@ -506,6 +524,7 @@ export interface FileRouteTypes {
     | '/admin/audit-logs'
     | '/admin/departments'
     | '/admin/leaderboard'
+    | '/admin/learnings'
     | '/admin/notices'
     | '/admin/notifications'
     | '/admin/profile'
@@ -517,6 +536,7 @@ export interface FileRouteTypes {
     | '/employee/completed'
     | '/employee/history'
     | '/employee/leaderboard'
+    | '/employee/learnings'
     | '/employee/notices'
     | '/employee/notifications'
     | '/employee/pending'
@@ -559,6 +579,7 @@ export interface FileRouteTypes {
     | '/admin/audit-logs'
     | '/admin/departments'
     | '/admin/leaderboard'
+    | '/admin/learnings'
     | '/admin/notices'
     | '/admin/notifications'
     | '/admin/profile'
@@ -570,6 +591,7 @@ export interface FileRouteTypes {
     | '/employee/completed'
     | '/employee/history'
     | '/employee/leaderboard'
+    | '/employee/learnings'
     | '/employee/notices'
     | '/employee/notifications'
     | '/employee/pending'
@@ -612,6 +634,7 @@ export interface FileRouteTypes {
     | '/admin/audit-logs'
     | '/admin/departments'
     | '/admin/leaderboard'
+    | '/admin/learnings'
     | '/admin/notices'
     | '/admin/notifications'
     | '/admin/profile'
@@ -623,6 +646,7 @@ export interface FileRouteTypes {
     | '/employee/completed'
     | '/employee/history'
     | '/employee/leaderboard'
+    | '/employee/learnings'
     | '/employee/notices'
     | '/employee/notifications'
     | '/employee/pending'
@@ -751,6 +775,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLeaderboardRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/learnings': {
+      id: '/admin/learnings'
+      path: '/learnings'
+      fullPath: '/admin/learnings'
+      preLoaderRoute: typeof AdminLearningsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/notices': {
       id: '/admin/notices'
       path: '/notices'
@@ -833,6 +864,13 @@ declare module '@tanstack/react-router' {
       path: '/leaderboard'
       fullPath: '/employee/leaderboard'
       preLoaderRoute: typeof EmployeeLeaderboardRouteImport
+      parentRoute: typeof EmployeeRoute
+    }
+    '/employee/learnings': {
+      id: '/employee/learnings'
+      path: '/learnings'
+      fullPath: '/employee/learnings'
+      preLoaderRoute: typeof EmployeeLearningsRouteImport
       parentRoute: typeof EmployeeRoute
     }
     '/employee/notices': {
@@ -1082,6 +1120,7 @@ interface AdminRouteChildren {
   AdminAuditLogsRoute: typeof AdminAuditLogsRoute
   AdminDepartmentsRoute: typeof AdminDepartmentsRoute
   AdminLeaderboardRoute: typeof AdminLeaderboardRoute
+  AdminLearningsRoute: typeof AdminLearningsRoute
   AdminNoticesRoute: typeof AdminNoticesRoute
   AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminProfileRoute: typeof AdminProfileRoute
@@ -1108,6 +1147,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditLogsRoute: AdminAuditLogsRoute,
   AdminDepartmentsRoute: AdminDepartmentsRoute,
   AdminLeaderboardRoute: AdminLeaderboardRoute,
+  AdminLearningsRoute: AdminLearningsRoute,
   AdminNoticesRoute: AdminNoticesRoute,
   AdminNotificationsRoute: AdminNotificationsRoute,
   AdminProfileRoute: AdminProfileRoute,
@@ -1164,6 +1204,7 @@ interface EmployeeRouteChildren {
   EmployeeCompletedRoute: typeof EmployeeCompletedRoute
   EmployeeHistoryRoute: typeof EmployeeHistoryRoute
   EmployeeLeaderboardRoute: typeof EmployeeLeaderboardRoute
+  EmployeeLearningsRoute: typeof EmployeeLearningsRoute
   EmployeeNoticesRoute: typeof EmployeeNoticesRoute
   EmployeeNotificationsRoute: typeof EmployeeNotificationsRoute
   EmployeePendingRoute: typeof EmployeePendingRoute
@@ -1183,6 +1224,7 @@ const EmployeeRouteChildren: EmployeeRouteChildren = {
   EmployeeCompletedRoute: EmployeeCompletedRoute,
   EmployeeHistoryRoute: EmployeeHistoryRoute,
   EmployeeLeaderboardRoute: EmployeeLeaderboardRoute,
+  EmployeeLearningsRoute: EmployeeLearningsRoute,
   EmployeeNoticesRoute: EmployeeNoticesRoute,
   EmployeeNotificationsRoute: EmployeeNotificationsRoute,
   EmployeePendingRoute: EmployeePendingRoute,
