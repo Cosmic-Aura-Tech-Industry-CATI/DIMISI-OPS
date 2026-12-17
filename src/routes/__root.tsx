@@ -7,6 +7,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { SakuraRain } from "sakura-rain/react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -199,6 +200,7 @@ function RootComponent() {
         <AuthProvider>
           <RealtimeNotificationListener />
           <Outlet />
+          <SakuraRain />
           <PwaController />
           <Toaster />
         </AuthProvider>
