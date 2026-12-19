@@ -7,7 +7,6 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { SakuraRain } from "sakura-rain/react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -35,11 +34,11 @@ function NotFoundComponent() {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4">
       <div className="pointer-events-none absolute inset-0 opacity-40 [background:radial-gradient(600px_circle_at_50%_30%,rgb(255_255_255_/_0.08),transparent_60%)]" />
-      <div className="glass relative w-full max-w-lg rounded-3xl p-10 text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-background/60 border border-border">
+      <div className="glass relative w-full max-w-lg rounded-[4px] p-10 text-center">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-[3px] bg-secondary/70 border border-border">
           <img src="/assets/dimisi-mark.png" alt="Dimisi" className="h-9 w-9 object-contain" />
         </div>
-        <h1 className="mt-6 font-display text-7xl font-bold tracking-tight text-gradient">404</h1>
+        <h1 className="mt-6 font-display text-7xl font-bold tracking-tight metallic-text">404</h1>
         <h2 className="mt-3 text-xl font-semibold">Page not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           The page you're looking for doesn't exist, was moved, or is temporarily unavailable.
@@ -47,13 +46,13 @@ function NotFoundComponent() {
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-glow transition-transform hover:-translate-y-0.5"
+            className="inline-flex items-center justify-center rounded-[3px] border border-[var(--glass-border-hover)] [background:var(--gradient-button)] px-5 py-2 text-sm font-semibold text-primary-foreground shadow-glow transition-all hover:brightness-110"
           >
             Back to home
           </a>
           <a
             href="/admin"
-            className="inline-flex items-center justify-center rounded-full border border-border bg-background/60 px-5 py-2 text-sm font-medium transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-[3px] border border-border bg-[var(--glass-bg)] px-5 py-2 text-sm font-medium backdrop-blur-md transition-colors hover:border-[var(--glass-border-hover)] hover:bg-accent"
           >
             Open dashboard
           </a>
@@ -145,14 +144,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: "/android-chrome-512x512.png" },
 
       // PWA & iOS Mobile Standalone Web App Meta
-      { name: "theme-color", content: "#070707" },
+      { name: "theme-color", content: "#291C0E" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "DIMISI OPS" },
       { name: "application-name", content: "DIMISI OPS" },
       { name: "format-detection", content: "telephone=no" },
-      { name: "msapplication-TileColor", content: "#070707" },
+      { name: "msapplication-TileColor", content: "#291C0E" },
       { name: "msapplication-TileImage", content: "/android-chrome-192x192.png" },
     ],
     links: [
@@ -161,7 +160,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=DM+Serif+Display:ital@0;1&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
       },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
@@ -181,7 +180,6 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
-        <script src="/toggle.js" defer />
       </head>
       <body>
         {children}
@@ -200,7 +198,6 @@ function RootComponent() {
         <AuthProvider>
           <RealtimeNotificationListener />
           <Outlet />
-          <SakuraRain />
           <PwaController />
           <Toaster />
         </AuthProvider>

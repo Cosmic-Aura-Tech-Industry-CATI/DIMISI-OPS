@@ -230,7 +230,7 @@ function TaskDetailPage() {
         const isCompleted =
           task.status === "completed" ||
           (task as any).rawStatus === "completed" ||
-          task.status === "Completed";
+          (task.status as string) === "Completed";
 
         return (
           <PageHeader

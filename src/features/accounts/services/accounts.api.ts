@@ -7,10 +7,12 @@
 import { apiClient, http } from "@/api/client/client";
 import { API_BASE_URL } from "@/api/client/config";
 import { API_ENDPOINTS } from "@/api/client/endpoints";
+import { isApiError } from "@/api/client/errors";
 import type { AxiosProgressEvent } from "axios";
 import type {
   AccountEstimateData,
   AccountFilters,
+  AccountKips,
   AccountTransaction,
   CreateTransactionPayload,
   DownloadJobCreationResult,
@@ -53,7 +55,7 @@ export function triggerBlobDownload(blob: Blob, fileName: string): void {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  window.URL.revokeObjectURL(url);
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
 }
 
 /**
@@ -112,6 +114,19 @@ export async function getTransactions(
       transactions: [],
     }
   );
+}
+
+export async function getAccountKips(): Promise<AccountKips | null> {
+  const data = await http.get<AccountKips | null | "">(API_ENDPOINTS.accounts.kips);
+  if (data == null || data === "") return null;
+  if (
+    !Number.isFinite(data.totalCreditAmount) ||
+    !Number.isFinite(data.totalDebitAmount) ||
+    !Number.isFinite(data.totalBalance)
+  ) {
+    throw new Error("The server returned an incomplete ledger summary.");
+  }
+  return data;
 }
 
 /**
@@ -218,12 +233,14 @@ export async function getAccountEstimate(params?: {
   fromDate?: string;
   toDate?: string;
 }): Promise<AccountEstimateData> {
+  const timeframeParam =
+    params?.timeframe === "custom" ? "CUSTOM" : params?.timeframe || "monthly";
   const res = await http.get<AccountEstimateData>(
     API_ENDPOINTS.accounts.estimate,
     {
       params: {
         format: "pdf",
-        ...(params?.timeframe ? { timeframe: params.timeframe } : { timeframe: "monthly" }),
+        timeframe: timeframeParam,
         ...(params?.fromDate ? { fromDate: params.fromDate } : {}),
         ...(params?.toDate ? { toDate: params.toDate } : {}),
       },
@@ -232,9 +249,11 @@ export async function getAccountEstimate(params?: {
   return res;
 }
 
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
- * 7. GET /api/v1/accounts/export
- * Synchronous PDF export stream (used when estimate recommended === "sync").
+ * 7. GET /api/v1/accounts/export (and GET /api/account/download for CUSTOM timeframe)
+ * Synchronous PDF export stream (used for custom date ranges and when estimate recommended === "sync").
  */
 export async function exportSyncPdf(params?: {
   timeframe?: TimeframeFilter;
@@ -242,28 +261,58 @@ export async function exportSyncPdf(params?: {
   toDate?: string;
   isLogo?: boolean;
 }): Promise<Blob> {
-  const response = await apiClient.get(API_ENDPOINTS.accounts.export, {
-    params: {
-      format: "pdf",
-      ...(params?.timeframe ? { timeframe: params.timeframe } : { timeframe: "monthly" }),
-      ...(params?.fromDate ? { fromDate: params.fromDate } : {}),
-      ...(params?.toDate ? { toDate: params.toDate } : {}),
-      isLogo: params?.isLogo ?? true,
-    },
-    responseType: "blob",
-  });
-
-  const contentType = String(response.headers?.["content-type"] || "");
-  if (
-    (!contentType.includes("application/pdf") &&
-      !contentType.includes("application/octet-stream") &&
-      !(response.data instanceof Blob)) ||
-    (response.data instanceof Blob && response.data.size < 50)
-  ) {
-    throw new Error("Invalid response format: expected PDF stream.");
+  const custom = params?.timeframe === "custom";
+  if (custom) {
+    if (!params.fromDate || !params.toDate) {
+      throw new Error("Select both From Date and To Date.");
+    }
+    if (!ISO_DATE_PATTERN.test(params.fromDate) || !ISO_DATE_PATTERN.test(params.toDate)) {
+      throw new Error("Dates must be in YYYY-MM-DD format.");
+    }
+    if (params.fromDate > params.toDate) {
+      throw new Error("From Date cannot be later than To Date.");
+    }
   }
 
-  return response.data as Blob;
+  const request = {
+    responseType: "blob" as const,
+    params: {
+      format: "pdf",
+      timeframe: custom ? "CUSTOM" : (params?.timeframe ?? "monthly"),
+      ...(custom || params?.fromDate ? { fromDate: params?.fromDate } : {}),
+      ...(custom || params?.toDate ? { toDate: params?.toDate } : {}),
+      isLogo: params?.isLogo ?? true,
+    },
+  };
+  const versionedExport = () => apiClient.get<Blob>(API_ENDPOINTS.accounts.export, request);
+  const response = custom
+    ? await apiClient
+        .get<Blob>(API_ENDPOINTS.accounts.customDownload, {
+          ...request,
+          baseURL: API_BASE_URL.replace(/\/api\/v\d+$/, ""),
+        })
+        .catch((error: unknown) => {
+          if (isApiError(error) && (error.status === 404 || error.status === 405)) {
+            return versionedExport();
+          }
+          throw error;
+        })
+    : await versionedExport();
+
+  const blob = response.data;
+  if (!(blob instanceof Blob) || (await blob.slice(0, 5).text()) !== "%PDF-") {
+    let serverMsg: string | undefined;
+    if (blob instanceof Blob && blob.type.includes("json")) {
+      try {
+        const parsed = JSON.parse(await blob.text()) as { message?: string; error?: string };
+        serverMsg = parsed.message || parsed.error;
+      } catch {
+        serverMsg = undefined;
+      }
+    }
+    throw new Error(serverMsg || "The export did not return a PDF. Please try again.");
+  }
+  return blob;
 }
 
 /**
@@ -357,6 +406,7 @@ export async function pollDownloadJob(
 
 export const accountsApi = {
   getTransactions,
+  getAccountKips,
   createTransaction,
   updateTransaction,
   deleteTransaction,

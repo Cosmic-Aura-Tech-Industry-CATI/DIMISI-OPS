@@ -2,17 +2,17 @@ import { activityLogs, employees, leaderboard, tasks } from "@/lib/mock-data";
 
 /** Chart palette shared by the admin overview widgets. */
 export const COLORS = [
-  "var(--color-chart-1)",
-  "var(--color-chart-2)",
-  "var(--color-chart-3)",
-  "var(--color-chart-4)",
-  "var(--color-chart-5)",
-  "var(--color-primary)",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
 ];
 
 export const tooltipStyle = {
-  background: "var(--color-popover)",
-  border: "1px solid var(--color-border)",
+  background: "var(--popover)",
+  border: "1px solid var(--border)",
   borderRadius: 12,
   fontSize: 12,
 };

@@ -371,9 +371,6 @@ function LoginPage() {
           disabled={!canSubmit || googleSubmitting}
           className="w-full"
           radius={10}
-          lineColor="#ffd0d6"
-          baseColor="#ff304d"
-          thickness={1.5}
         >
           {submitting ? (
             <span className="flex items-center gap-2">

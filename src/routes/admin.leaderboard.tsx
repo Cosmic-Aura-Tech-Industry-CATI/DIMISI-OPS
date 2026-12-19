@@ -48,9 +48,9 @@ export const Route = createFileRoute("/admin/leaderboard")({
 
 const podium = [Trophy, Medal, Award];
 const podiumColor = [
-  "from-[oklch(0.85_0.16_85)] to-[oklch(0.75_0.19_65)]",
-  "from-[oklch(0.85_0.03_260)] to-[oklch(0.7_0.04_260)]",
-  "from-[oklch(0.7_0.13_45)] to-[oklch(0.55_0.14_35)]",
+  "from-[var(--beige)] to-[var(--taupe)] text-[var(--espresso)]",
+  "from-[var(--ivory)] to-[var(--grey)] text-[var(--espresso)]",
+  "from-[var(--brown)] to-[var(--espresso)] text-[var(--ivory)]",
 ];
 
 function initials(name: string) {
@@ -285,7 +285,7 @@ function LeaderboardPage() {
                     />
                     <div
                       className={cn(
-                        "relative mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-glow",
+                        "relative mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br shadow-glow",
                         podiumColor[i],
                       )}
                     >

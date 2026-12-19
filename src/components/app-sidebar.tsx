@@ -135,10 +135,10 @@ export function AppSidebar({ role }: { role: Role }) {
         <Link
           to={role === "admin" ? "/admin" : "/employee"}
           onClick={closeOnMobile}
-          className="group/logo flex items-center gap-2 px-2 py-1.5 rounded-lg transition-colors"
+          className="group/logo flex items-center gap-2 px-2 py-1.5 rounded-[3px] transition-colors"
           aria-label="Dimisi home"
         >
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-background/60 border border-border transition-transform duration-300 group-hover/logo:scale-105">
+          <div className="grid h-9 w-9 place-items-center rounded-[3px] bg-secondary/70 border border-border transition-all duration-300 group-hover/logo:border-primary/50">
             <img src={BRAND_MARK_SRC} alt="Dimisi" className="h-6 w-6 object-contain" />
           </div>
           <div className="flex flex-col group-data-[collapsible=icon]:hidden">
@@ -155,7 +155,7 @@ export function AppSidebar({ role }: { role: Role }) {
       <SidebarContent>
         {groups.map((group) => (
           <SidebarGroup key={group.label}>
-            <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground/80">
+            <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
               {group.label}
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -171,24 +171,24 @@ export function AppSidebar({ role }: { role: Role }) {
                           onClick={closeOnMobile}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "group/nav relative flex items-center gap-2 rounded-lg transition-all duration-200",
+                            "group/nav relative flex items-center gap-2 rounded-[3px] border border-transparent transition-all duration-200",
                             active
-                              ? "bg-primary text-primary-foreground shadow-[0_2px_10px_-4px_rgb(0_0_0/0.6)] hover:bg-primary hover:text-primary-foreground"
-                              : "hover:bg-sidebar-accent/60 hover:translate-x-0.5",
+                              ? "border-primary/25 bg-sidebar-accent text-foreground hover:bg-sidebar-accent hover:text-foreground"
+                              : "hover:bg-sidebar-accent/55 hover:border-border/50",
                           )}
                         >
                           <span
                             aria-hidden
                             className={cn(
-                              "absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-foreground transition-all",
-                              active ? "opacity-0" : "opacity-0 group-hover/nav:opacity-30",
+                              "absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 bg-primary transition-opacity",
+                              active ? "opacity-100" : "opacity-0 group-hover/nav:opacity-40",
                             )}
                           />
                           <item.icon
                             className={cn(
                               "h-4 w-4 transition-colors",
                               active
-                                ? "text-primary-foreground"
+                                ? "text-[var(--primary-ink)]"
                                 : "text-muted-foreground group-hover/nav:text-foreground",
                             )}
                           />
