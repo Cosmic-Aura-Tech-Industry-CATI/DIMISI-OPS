@@ -40,6 +40,8 @@ import {
 } from "@/components/ui/select";
 import {
   useAccountsQuery,
+  useAccountKipsQuery,
+  type AccountKips,
   CreateAccountEntryDialog,
   EditAccountEntryDialog,
   UploadEntriesDialog,
@@ -239,29 +241,16 @@ function AccountsPage() {
     }
   };
 
-  // Calculate live KPI statistics from the latest fetched data
-  const stats = useMemo(() => {
-    const totalCredit = transactions.reduce(
-      (sum, t) => sum + (Number(t.creditAmount) || 0),
-      0,
-    );
-    const totalDebit = transactions.reduce(
-      (sum, t) => sum + (Number(t.debitAmount) || 0),
-      0,
-    );
-    const latestBalance = transactions.length > 0 ? transactions[0].runningBalance : 0;
-    const uploadedCount = transactions.filter((t) => t.isUploaded).length;
-    const manualCount = transactions.length - uploadedCount;
+  const summary = useAccountKipsQuery();
+  const uploadedCount = transactions.filter((entry) => entry.isUploaded).length;
+  const manualCount = transactions.length - uploadedCount;
 
-    return {
-      currentBalance: latestBalance,
-      totalCredit,
-      totalDebit,
-      uploadedCount,
-      manualCount,
-      totalRecords: totalCount,
-    };
-  }, [transactions, totalCount]);
+  function summaryValue(field: keyof AccountKips) {
+    if (summary.isPending) return <Skeleton className="h-8 w-28" aria-label="Loading summary" />;
+    if (summary.isError) return <span className="text-sm">Unavailable</span>;
+    if (!summary.data) return <span className="text-sm">No summary available</span>;
+    return formatCurrency(summary.data[field]);
+  }
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -281,11 +270,16 @@ function AccountsPage() {
               variant="outline"
               size="icon"
               className="rounded-md"
-              onClick={() => void refetch()}
-              disabled={isLoading || isRefetching}
+              onClick={() => {
+                void refetch();
+                void summary.refetch();
+              }}
+              disabled={isLoading || isRefetching || summary.isFetching}
               title="Refresh ledger"
             >
-              <RefreshCw className={`h-4 w-4 ${isRefetching ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`h-4 w-4 ${isRefetching || summary.isFetching ? "animate-spin" : ""}`}
+              />
             </Button>
             <Button
               variant="outline"
@@ -316,19 +310,28 @@ function AccountsPage() {
         }
       />
 
+      {summary.isError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-md border border-destructive/30 p-3 text-sm">
+          <span>{summary.error.message || "Unable to load the ledger summary."}</span>
+          <Button size="sm" variant="outline" disabled={summary.isFetching} onClick={() => void summary.refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
+
       {/* KPI Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Balance Card */}
         <div className="glass flex items-center justify-between rounded-2xl p-5">
           <div className="space-y-1">
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Current Ledger Balance
+              Total Amount
             </p>
             <h3 className="font-mono text-2xl font-bold tracking-tight text-foreground">
-              <MetricValue value={stats.currentBalance} formatNumber={formatCurrency} />
+              {summaryValue("totalBalance")}
             </h3>
             <p className="text-[11px] text-muted-foreground">
-              Real-time running balance
+              Ledger balance
             </p>
           </div>
           <div className="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -343,10 +346,10 @@ function AccountsPage() {
               Total Inflow (Credit)
             </p>
             <h3 className="font-mono text-2xl font-bold tracking-tight text-emerald-500">
-              <MetricValue value={stats.totalCredit} formatNumber={formatCurrency} />
+              {summaryValue("totalCreditAmount")}
             </h3>
             <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <TrendingUp className="h-3 w-3 text-emerald-500" /> Page revenue & receivables
+              <TrendingUp className="h-3 w-3 text-emerald-500" /> Ledger revenue & receivables
             </div>
           </div>
           <div className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-500/10 text-emerald-500">
@@ -361,10 +364,10 @@ function AccountsPage() {
               Total Outflow (Debit)
             </p>
             <h3 className="font-mono text-2xl font-bold tracking-tight text-rose-500">
-              <MetricValue value={stats.totalDebit} formatNumber={formatCurrency} />
+              {summaryValue("totalDebitAmount")}
             </h3>
             <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-              <TrendingDown className="h-3 w-3 text-rose-500" /> Page expenses & disbursements
+              <TrendingDown className="h-3 w-3 text-rose-500" /> Ledger expenses & disbursements
             </div>
           </div>
           <div className="grid h-12 w-12 place-items-center rounded-xl bg-rose-500/10 text-rose-500">
@@ -379,11 +382,11 @@ function AccountsPage() {
               Total Transactions
             </p>
             <h3 className="font-display text-2xl font-bold tracking-tight text-foreground">
-              <MetricValue value={stats.totalRecords} formatNumber={localizedNumber} />
+              <MetricValue value={totalCount} formatNumber={localizedNumber} />
             </h3>
             <p className="text-[11px] text-muted-foreground">
-              <span className="text-primary font-medium"><MetricValue value={stats.uploadedCount} /> PDF</span> ·{" "}
-              <MetricValue value={stats.manualCount} /> manual (page)
+              <span className="text-primary font-medium"><MetricValue value={uploadedCount} /> PDF</span> ·{" "}
+              <MetricValue value={manualCount} /> manual (page)
             </p>
           </div>
           <div className="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 text-primary">
@@ -754,8 +757,6 @@ function AccountsPage() {
       <ExportAccountDialog
         open={exportOpen}
         onOpenChange={setExportOpen}
-        transactions={transactions}
-        totalRecords={totalCount}
       />
     </>
   );

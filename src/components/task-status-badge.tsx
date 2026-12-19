@@ -71,33 +71,33 @@ const statusConfig: Record<
     icon: Sparkles,
   },
   ASSIGNED: {
-    style: "bg-sky-500/15 text-sky-400 border-sky-500/20",
-    dot: "bg-sky-400",
+    style: "bg-info/10 text-info border-info/25",
+    dot: "bg-info",
     icon: Clock,
   },
   IN_PROGRESS: {
-    style: "bg-indigo-500/15 text-indigo-400 border-indigo-500/20",
-    dot: "bg-indigo-400 animate-pulse",
+    style: "bg-chart-5/10 text-chart-5 border-chart-5/25",
+    dot: "bg-chart-5",
     icon: PlayCircle,
   },
   IN_REVIEW: {
-    style: "bg-amber-500/15 text-amber-400 border-amber-500/20",
-    dot: "bg-amber-400 animate-ping",
+    style: "bg-warning/10 text-warning border-warning/25",
+    dot: "bg-warning",
     icon: Clock,
   },
   COMPLETED: {
-    style: "bg-emerald-500/15 text-emerald-400 border-emerald-500/20",
-    dot: "bg-emerald-400",
+    style: "bg-success/10 text-success border-success/25",
+    dot: "bg-success",
     icon: CheckCircle2,
   },
   REJECTED: {
-    style: "bg-rose-500/15 text-rose-400 border-rose-500/20",
-    dot: "bg-rose-400",
+    style: "bg-destructive/10 text-destructive border-destructive/25",
+    dot: "bg-destructive",
     icon: XCircle,
   },
   OVERDUE: {
-    style: "bg-red-500/15 text-red-400 border-red-500/20",
-    dot: "bg-red-400",
+    style: "bg-destructive/10 text-destructive border-destructive/25",
+    dot: "bg-destructive",
     icon: AlertCircle,
   },
 };
@@ -137,11 +137,11 @@ export function TaskPriorityBadge({ priority, className }: { priority?: unknown;
   let style = "bg-muted text-muted-foreground border-border";
 
   if (p === "high" || p === "urgent") {
-    style = "bg-rose-500/15 text-rose-400 border-rose-500/20";
+    style = "bg-destructive/10 text-destructive border-destructive/25";
   } else if (p === "medium") {
-    style = "bg-amber-500/15 text-amber-400 border-amber-500/20";
+    style = "bg-warning/10 text-warning border-warning/25";
   } else if (p === "low") {
-    style = "bg-emerald-500/15 text-emerald-400 border-emerald-500/20";
+    style = "bg-success/10 text-success border-success/25";
   }
 
   return (

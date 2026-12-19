@@ -409,24 +409,34 @@ export function useDeleteTask(options?: UseMutationOptions<void, ApiError, strin
     onSuccess: (...args) => {
       const [, id] = args;
       // Optimistically remove from all cached task queries
-      queryClient.setQueriesData<any>({ queryKey: taskKeys.all }, (old) => {
+      queryClient.setQueriesData<unknown>({ queryKey: taskKeys.all }, (old: unknown) => {
         if (!old) return old;
         if (Array.isArray(old)) {
-          const filtered = old.filter((t: any) => (t.id || t._id) !== id);
-          if (old.pagination) {
-            (filtered as any).pagination = {
-              ...old.pagination,
-              totalRecords: Math.max(0, (old.pagination.totalRecords || 1) - 1),
+          const list = old as Array<{ id?: string; _id?: string }> & {
+            pagination?: { totalRecords?: number; [key: string]: unknown };
+          };
+          const filtered = list.filter((t) => (t.id || t._id) !== id) as typeof list;
+          if (list.pagination) {
+            filtered.pagination = {
+              ...list.pagination,
+              totalRecords: Math.max(0, (list.pagination.totalRecords || 1) - 1),
             };
           }
           return filtered;
         }
-        if (old.tasks && Array.isArray(old.tasks)) {
-          return {
-            ...old,
-            tasks: old.tasks.filter((t: any) => (t.id || t._id) !== id),
-            total: Math.max(0, (old.total || 1) - 1),
+        if (typeof old === "object" && "tasks" in old) {
+          const envelope = old as {
+            tasks?: Array<{ id?: string; _id?: string }>;
+            total?: number;
+            [key: string]: unknown;
           };
+          if (Array.isArray(envelope.tasks)) {
+            return {
+              ...envelope,
+              tasks: envelope.tasks.filter((t) => (t.id || t._id) !== id),
+              total: Math.max(0, (envelope.total || 1) - 1),
+            };
+          }
         }
         return old;
       });
