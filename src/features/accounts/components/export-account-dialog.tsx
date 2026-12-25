@@ -30,11 +30,13 @@ import {
 import {
   createAsyncDownloadJob,
   exportSyncPdf,
+  isValidIsoDate,
   triggerBlobDownload,
 } from "../services/accounts.api";
 import { useAccountEstimateQuery } from "../hooks/accounts.hooks";
 import { isApiError } from "@/api/client/errors";
 import { Checkbox } from "@/components/ui/checkbox";
+import { formatDate } from "../utils/accounts.utils";
 import { DownloadProgressModal } from "./download-progress-modal";
 import type { TimeframeFilter } from "../types/accounts.types";
 
@@ -54,12 +56,18 @@ export function ExportAccountDialog({
   const [toDate, setToDate] = useState("");
 
   const isMissingDates = custom && (!fromDate || !toDate);
-  const isInvalidRange = custom && Boolean(fromDate && toDate && fromDate > toDate);
+  const isMalformedDate =
+    custom && !isMissingDates && (!isValidIsoDate(fromDate) || !isValidIsoDate(toDate));
+  const isInvalidRange =
+    custom && !isMissingDates && !isMalformedDate && fromDate > toDate;
   const dateError = isMissingDates
     ? "Select both From Date and To Date."
-    : isInvalidRange
-      ? "From Date cannot be later than To Date."
-      : "";
+    : isMalformedDate
+      ? "Enter valid dates in YYYY-MM-DD format."
+      : isInvalidRange
+        ? "From Date cannot be later than To Date."
+        : "";
+  const hasDateValidationError = isMalformedDate || isInvalidRange;
 
   const params = { timeframe, ...(custom ? { fromDate, toDate } : {}) };
   const estimateQuery = useAccountEstimateQuery(params, {
@@ -69,30 +77,49 @@ export function ExportAccountDialog({
   const estimate = estimateQuery.data;
   const isEstimating = estimateQuery.isFetching;
   const estimateError = estimateQuery.error?.message;
+  const hasZeroCustomMatches = custom && !dateError && !isEstimating && estimate?.rows === 0;
 
   const [isExportingSync, setIsExportingSync] = useState(false);
   const [asyncJobId, setAsyncJobId] = useState<string | null>(null);
   const [asyncModalOpen, setAsyncModalOpen] = useState(false);
 
+  const startAsyncExport = async () => {
+    const job = await createAsyncDownloadJob({ ...params, isLogo });
+    if (!job.jobId) throw new Error("The server did not return a download job.");
+    setAsyncJobId(job.jobId);
+    setAsyncModalOpen(true);
+    onOpenChange(false);
+  };
+
   const handleExport = async () => {
-    if (dateError || isExportingSync || isEstimating) return;
+    if (dateError || isExportingSync || isEstimating || hasZeroCustomMatches) return;
     setIsExportingSync(true);
     try {
-      if (!custom && estimate?.recommended === "async") {
-        const job = await createAsyncDownloadJob({ ...params, isLogo });
-        if (!job.jobId) throw new Error("The server did not return a download job.");
-        setAsyncJobId(job.jobId);
-        setAsyncModalOpen(true);
-        onOpenChange(false);
+      if (estimate?.recommended === "async") {
+        await startAsyncExport();
         return;
       }
-      const blob = await exportSyncPdf({ ...params, isLogo });
-      const stamp = new Date().toISOString().slice(0, 10);
-      triggerBlobDownload(blob, `Account_Data_${stamp}.pdf`);
-      toast.success("Account PDF downloaded successfully");
-      onOpenChange(false);
+      try {
+        const blob = await exportSyncPdf({ ...params, isLogo });
+        const stamp = custom
+          ? `${fromDate}_to_${toDate}`
+          : new Date().toISOString().slice(0, 10);
+        triggerBlobDownload(blob, `Account_Data_${stamp}.pdf`);
+        toast.success("Account PDF downloaded successfully");
+        onOpenChange(false);
+      } catch (syncErr: unknown) {
+        // The sync /accounts/export handler in older backend builds can fail with custom dates
+        // (and /api/account/download may not be deployed), whereas POST /api/downloads passes
+        // (timeframe, fromDate, toDate) directly to the PDF generator.
+        if (custom && (!isApiError(syncErr) || syncErr.status === 0 || syncErr.status >= 400)) {
+          await startAsyncExport();
+          return;
+        }
+        throw syncErr;
+      }
     } catch (err: unknown) {
-      const msg = err instanceof Error || isApiError(err) ? err.message : "Failed to download PDF export.";
+      const msg =
+        err instanceof Error || isApiError(err) ? err.message : "Failed to download PDF export.";
       toast.error(msg);
     } finally {
       setIsExportingSync(false);
@@ -152,7 +179,7 @@ export function ExportAccountDialog({
                       required
                       disabled={isExportingSync}
                       max={toDate || undefined}
-                      aria-invalid={isInvalidRange}
+                      aria-invalid={hasDateValidationError}
                       aria-describedby={dateError ? "account-date-error" : undefined}
                       value={fromDate}
                       onChange={(e) => setFromDate(e.target.value)}
@@ -168,7 +195,7 @@ export function ExportAccountDialog({
                       required
                       disabled={isExportingSync}
                       min={fromDate || undefined}
-                      aria-invalid={isInvalidRange}
+                      aria-invalid={hasDateValidationError}
                       aria-describedby={dateError ? "account-date-error" : undefined}
                       value={toDate}
                       onChange={(e) => setToDate(e.target.value)}
@@ -178,16 +205,28 @@ export function ExportAccountDialog({
               )}
             </div>
 
-            {dateError && (
+            {dateError ? (
               <p
                 id="account-date-error"
-                role={isInvalidRange ? "alert" : undefined}
+                role={hasDateValidationError ? "alert" : undefined}
                 className={
-                  isInvalidRange ? "text-xs text-destructive" : "text-xs text-muted-foreground"
+                  hasDateValidationError
+                    ? "text-xs text-destructive"
+                    : "text-xs text-muted-foreground"
                 }
               >
                 {dateError}
               </p>
+            ) : (
+              custom && (
+                <p className="text-xs text-muted-foreground">
+                  Includes transactions from{" "}
+                  <span className="font-medium text-foreground">{formatDate(fromDate)}</span>{" "}
+                  through{" "}
+                  <span className="font-medium text-foreground">{formatDate(toDate)}</span>{" "}
+                  (both dates included).
+                </p>
+              )
             )}
             <div className="flex items-center gap-2">
               <Checkbox id="account-export-logo" checked={isLogo} disabled={isExportingSync}
@@ -257,9 +296,13 @@ export function ExportAccountDialog({
 
               {estimate && (
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  {estimate.recommended === "sync"
-                    ? "The server can stream this PDF directly to your browser."
-                    : custom ? "Large export. Select a shorter range if the server download limit is exceeded." : `High-volume dataset detected (${(estimate.rows ?? 0).toLocaleString()} rows). PDF will compile asynchronously in background to ensure zero server memory bottlenecks.`}
+                  {hasZeroCustomMatches
+                    ? "No transactions found for the selected date range."
+                    : estimate.recommended === "sync"
+                      ? "The server can stream this PDF directly to your browser."
+                      : custom
+                        ? "High-volume custom range detected. PDF will compile asynchronously in the background."
+                        : `High-volume dataset detected (${(estimate.rows ?? 0).toLocaleString()} rows). PDF will compile asynchronously in background to ensure zero server memory bottlenecks.`}
                 </p>
               )}
             </div>
@@ -276,7 +319,9 @@ export function ExportAccountDialog({
             </Button>
             <Button
               type="button"
-              disabled={Boolean(dateError) || isEstimating || isExportingSync}
+              disabled={
+                Boolean(dateError) || isEstimating || isExportingSync || hasZeroCustomMatches
+              }
               onClick={handleExport}
               className="shadow-glow gap-1.5"
             >
