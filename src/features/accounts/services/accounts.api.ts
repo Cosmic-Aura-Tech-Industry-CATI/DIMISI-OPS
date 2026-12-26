@@ -252,6 +252,32 @@ export async function getAccountEstimate(params?: {
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
+ * Validates that a string is a real calendar date in YYYY-MM-DD format.
+ */
+export function isValidIsoDate(value?: string): value is string {
+  if (!value || !ISO_DATE_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+function validateCustomDateRange(fromDate?: string, toDate?: string): void {
+  if (!fromDate || !toDate) {
+    throw new Error("Select both From Date and To Date.");
+  }
+  if (!isValidIsoDate(fromDate) || !isValidIsoDate(toDate)) {
+    throw new Error("Dates must be valid calendar dates in YYYY-MM-DD format.");
+  }
+  if (fromDate > toDate) {
+    throw new Error("From Date cannot be later than To Date.");
+  }
+}
+
+/**
  * 7. GET /api/v1/accounts/export (and GET /api/account/download for CUSTOM timeframe)
  * Synchronous PDF export stream (used for custom date ranges and when estimate recommended === "sync").
  */
@@ -263,15 +289,7 @@ export async function exportSyncPdf(params?: {
 }): Promise<Blob> {
   const custom = params?.timeframe === "custom";
   if (custom) {
-    if (!params.fromDate || !params.toDate) {
-      throw new Error("Select both From Date and To Date.");
-    }
-    if (!ISO_DATE_PATTERN.test(params.fromDate) || !ISO_DATE_PATTERN.test(params.toDate)) {
-      throw new Error("Dates must be in YYYY-MM-DD format.");
-    }
-    if (params.fromDate > params.toDate) {
-      throw new Error("From Date cannot be later than To Date.");
-    }
+    validateCustomDateRange(params?.fromDate, params?.toDate);
   }
 
   const request = {
@@ -325,10 +343,14 @@ export async function createAsyncDownloadJob(params?: {
   toDate?: string;
   isLogo?: boolean;
 }): Promise<DownloadJobCreationResult> {
+  const custom = params?.timeframe === "custom";
+  if (custom) {
+    validateCustomDateRange(params?.fromDate, params?.toDate);
+  }
   const payload = {
     type: "account:data",
     format: "pdf",
-    timeframe: params?.timeframe || "monthly",
+    timeframe: custom ? "CUSTOM" : params?.timeframe || "monthly",
     ...(params?.fromDate ? { fromDate: params.fromDate } : {}),
     ...(params?.toDate ? { toDate: params.toDate } : {}),
     isLogo: params?.isLogo ?? true,
