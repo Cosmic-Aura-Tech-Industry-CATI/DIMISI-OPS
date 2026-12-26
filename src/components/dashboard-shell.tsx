@@ -27,15 +27,11 @@ export function DashboardShell({ role, children }: { role: Role; children: React
 
   return (
     <SidebarProvider className="workspace">
-      <div className="workspace-landscape" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
+      <div className="workspace-background" aria-hidden="true" />
       <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} role={role} />
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:shadow-glow"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[3px] focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:shadow-glow"
       >
         Skip to content
       </a>
@@ -43,10 +39,10 @@ export function DashboardShell({ role, children }: { role: Role; children: React
         <AppSidebar role={role} />
         <div className="flex min-w-0 flex-1 flex-col">
           <header
-            className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border/60 bg-background/70 px-3 backdrop-blur-xl sm:px-6"
+            className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-border/60 px-3 sm:px-6"
             role="banner"
           >
-            <SidebarTrigger className="rounded-full transition-colors hover:bg-accent" aria-label="Toggle navigation" />
+            <SidebarTrigger className="rounded-[3px] transition-colors hover:bg-accent" aria-label="Toggle navigation" />
             <Separator orientation="vertical" className="mx-1 hidden h-6 sm:block" />
 
             <div
@@ -58,9 +54,9 @@ export function DashboardShell({ role, children }: { role: Role; children: React
                 readOnly
                 aria-label="Search"
                 placeholder="Search tasks, people, projects…"
-                className="h-9 cursor-pointer rounded-full border-border/60 bg-muted/40 pl-9 pr-16 transition-shadow hover:bg-muted/60 focus-visible:ring-primary/30 focus-visible:shadow-glow"
+                className="h-9 cursor-pointer rounded-[3px] border-border pl-9 pr-16 transition-all hover:border-primary/40"
               />
-              <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 items-center gap-1 rounded-md border border-border/60 bg-background/80 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground lg:inline-flex">
+              <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 items-center gap-1 rounded-[2px] border border-border bg-background/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground lg:inline-flex">
                 <Command className="h-3 w-3" /> K
               </kbd>
             </div>
@@ -69,7 +65,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
-              className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
+              className="grid h-9 w-9 place-items-center rounded-[3px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
             >
               <Search className="h-4 w-4" />
             </button>

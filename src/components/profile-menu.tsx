@@ -49,7 +49,7 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
             user={user}
             name={user.name}
             className="h-7 w-7 text-[11px] shadow-glow"
-            fallbackClassName="text-[11px] bg-gradient-to-br from-primary to-[oklch(0.65_0.22_320)] text-primary-foreground font-semibold"
+            fallbackClassName="text-[11px] bg-primary text-primary-foreground font-semibold"
           />
           {!compact && (
             <div className="hidden min-w-0 flex-col text-left sm:flex">
@@ -68,7 +68,7 @@ export function ProfileMenu({ compact = false }: { compact?: boolean }) {
             user={user}
             name={user.name}
             className="h-9 w-9 text-xs"
-            fallbackClassName="text-xs bg-gradient-to-br from-primary to-[oklch(0.65_0.22_320)] text-primary-foreground font-semibold"
+            fallbackClassName="text-xs bg-primary text-primary-foreground font-semibold"
           />
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{user.name}</div>

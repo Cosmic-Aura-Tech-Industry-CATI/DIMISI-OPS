@@ -85,7 +85,13 @@ export const Route = createFileRoute("/admin/task-reviews")({
   errorComponent: ReviewCenterError,
 });
 
-function ReviewCenterError({ error, reset }: { error: Error | { message?: string }; reset: () => void }) {
+function ReviewCenterError({ error, reset }: { error: unknown; reset: () => void }) {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" && error !== null && "message" in error
+        ? String((error as { message?: unknown }).message ?? "")
+        : "";
   return (
     <>
       <PageHeader
@@ -94,7 +100,7 @@ function ReviewCenterError({ error, reset }: { error: Error | { message?: string
       />
       <ErrorState
         title="Could not load Review Center"
-        description={error?.message || "An unexpected error occurred while loading task reviews."}
+        description={message || "An unexpected error occurred while loading task reviews."}
         onRetry={reset}
       />
     </>

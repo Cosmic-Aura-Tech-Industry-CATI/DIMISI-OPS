@@ -23,10 +23,10 @@ export const Route = createFileRoute("/employee/points")({
 });
 
 const tiers = [
-  { name: "Bronze", min: 0, color: "from-[oklch(0.7_0.13_45)] to-[oklch(0.55_0.14_35)]" },
-  { name: "Silver", min: 800, color: "from-[oklch(0.85_0.03_260)] to-[oklch(0.7_0.04_260)]" },
-  { name: "Gold", min: 1500, color: "from-[oklch(0.85_0.16_85)] to-[oklch(0.75_0.19_65)]" },
-  { name: "Platinum", min: 2500, color: "from-[oklch(0.75_0.19_275)] to-[oklch(0.7_0.22_320)]" },
+  { name: "Bronze", min: 0, color: "from-[var(--brown)] to-[var(--espresso)] text-[var(--ivory)]" },
+  { name: "Silver", min: 800, color: "from-[var(--ivory)] to-[var(--grey)] text-[var(--espresso)]" },
+  { name: "Gold", min: 1500, color: "from-[var(--beige)] to-[var(--taupe)] text-[var(--espresso)]" },
+  { name: "Platinum", min: 2500, color: "from-[var(--beige)] to-[var(--ivory)] text-[var(--espresso)]" },
 ];
 
 function PointsPage() {
@@ -117,7 +117,7 @@ function PointsPage() {
             <p className="text-xs uppercase tracking-widest text-muted-foreground">Current tier</p>
             <h3 className="font-display text-2xl font-semibold">{currentTier.name}</h3>
           </div>
-          <div className={`grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-glow ${currentTier.color}`}>
+          <div className={`grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br shadow-glow ${currentTier.color}`}>
             <Trophy className="h-6 w-6" />
           </div>
         </div>

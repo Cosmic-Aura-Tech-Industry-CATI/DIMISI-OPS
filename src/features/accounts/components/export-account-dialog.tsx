@@ -1,14 +1,9 @@
 import { MetricValue, localizedNumber } from "@/components/metric-value";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   AlertCircle,
-  Calendar,
-  Clock,
   Download,
   FileDown,
-  FileText,
-  Info,
-  Layers,
   Loader2,
   Sparkles,
 } from "lucide-react";
@@ -35,111 +30,96 @@ import {
 import {
   createAsyncDownloadJob,
   exportSyncPdf,
-  getAccountEstimate,
+  isValidIsoDate,
   triggerBlobDownload,
 } from "../services/accounts.api";
-import { exportAccountPdfWithFallback } from "../services/account-pdf.service";
+import { useAccountEstimateQuery } from "../hooks/accounts.hooks";
+import { isApiError } from "@/api/client/errors";
+import { Checkbox } from "@/components/ui/checkbox";
+import { formatDate } from "../utils/accounts.utils";
 import { DownloadProgressModal } from "./download-progress-modal";
-import type {
-  AccountEstimateData,
-  AccountTransaction,
-  TimeframeFilter,
-} from "../types/accounts.types";
+import type { TimeframeFilter } from "../types/accounts.types";
 
 interface ExportAccountDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  transactions?: AccountTransaction[];
-  totalRecords?: number;
 }
 
 export function ExportAccountDialog({
   open,
   onOpenChange,
-  transactions,
-  totalRecords,
 }: ExportAccountDialogProps) {
   const [timeframe, setTimeframe] = useState<TimeframeFilter>("monthly");
-  const [useCustomDates, setUseCustomDates] = useState(false);
+  const custom = timeframe === "custom";
+  const [isLogo, setIsLogo] = useState(true);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
-  const [estimate, setEstimate] = useState<AccountEstimateData | null>(null);
-  const [isEstimating, setIsEstimating] = useState(false);
-  const [estimateError, setEstimateError] = useState<string | null>(null);
+  const isMissingDates = custom && (!fromDate || !toDate);
+  const isMalformedDate =
+    custom && !isMissingDates && (!isValidIsoDate(fromDate) || !isValidIsoDate(toDate));
+  const isInvalidRange =
+    custom && !isMissingDates && !isMalformedDate && fromDate > toDate;
+  const dateError = isMissingDates
+    ? "Select both From Date and To Date."
+    : isMalformedDate
+      ? "Enter valid dates in YYYY-MM-DD format."
+      : isInvalidRange
+        ? "From Date cannot be later than To Date."
+        : "";
+  const hasDateValidationError = isMalformedDate || isInvalidRange;
+
+  const params = { timeframe, ...(custom ? { fromDate, toDate } : {}) };
+  const estimateQuery = useAccountEstimateQuery(params, {
+    enabled: open && !dateError,
+    retry: false,
+  });
+  const estimate = estimateQuery.data;
+  const isEstimating = estimateQuery.isFetching;
+  const estimateError = estimateQuery.error?.message;
+  const hasZeroCustomMatches = custom && !dateError && !isEstimating && estimate?.rows === 0;
 
   const [isExportingSync, setIsExportingSync] = useState(false);
   const [asyncJobId, setAsyncJobId] = useState<string | null>(null);
   const [asyncModalOpen, setAsyncModalOpen] = useState(false);
 
-  // Fetch estimate whenever filter parameters change while dialog is open
-  useEffect(() => {
-    if (!open) {
-      setEstimate(null);
-      setEstimateError(null);
-      setIsEstimating(false);
-      return;
-    }
-
-    let isMounted = true;
-    setIsEstimating(true);
-    setEstimateError(null);
-
-    const params = {
-      format: "pdf" as const,
-      timeframe: useCustomDates ? undefined : timeframe,
-      fromDate: useCustomDates && fromDate ? fromDate : undefined,
-      toDate: useCustomDates && toDate ? toDate : undefined,
-    };
-
-    getAccountEstimate(params)
-      .then((data) => {
-        if (isMounted) {
-          setEstimate(data);
-          setIsEstimating(false);
-        }
-      })
-      .catch(() => {
-        if (isMounted) {
-          // Provide resilient estimate fallback so the director is never blocked
-          const count = totalRecords || transactions?.length || 46;
-          setEstimate({
-            format: "pdf",
-            timeframe: (useCustomDates ? undefined : timeframe) || "monthly",
-            fromDate: useCustomDates && fromDate ? fromDate : undefined,
-            toDate: useCustomDates && toDate ? toDate : undefined,
-            rows: count,
-            threshold: 3000,
-            recommended: "sync",
-            estimatedSeconds: 1,
-          });
-          setIsEstimating(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [open, timeframe, useCustomDates, fromDate, toDate, transactions, totalRecords]);
+  const startAsyncExport = async () => {
+    const job = await createAsyncDownloadJob({ ...params, isLogo });
+    if (!job.jobId) throw new Error("The server did not return a download job.");
+    setAsyncJobId(job.jobId);
+    setAsyncModalOpen(true);
+    onOpenChange(false);
+  };
 
   const handleExport = async () => {
-    const params = {
-      format: "pdf" as const,
-      timeframe: useCustomDates ? undefined : timeframe,
-      fromDate: useCustomDates && fromDate ? fromDate : undefined,
-      toDate: useCustomDates && toDate ? toDate : undefined,
-      isLogo: true,
-    };
-
+    if (dateError || isExportingSync || isEstimating || hasZeroCustomMatches) return;
     setIsExportingSync(true);
     try {
-      const blob = await exportAccountPdfWithFallback(params, transactions);
-      const stamp = new Date().toISOString().slice(0, 10);
-      triggerBlobDownload(blob, `Account_Data_${stamp}.pdf`);
-      toast.success("Account PDF downloaded successfully");
-      onOpenChange(false);
-    } catch (err: any) {
-      const msg = err?.message || "Failed to download PDF export.";
+      if (estimate?.recommended === "async") {
+        await startAsyncExport();
+        return;
+      }
+      try {
+        const blob = await exportSyncPdf({ ...params, isLogo });
+        const stamp = custom
+          ? `${fromDate}_to_${toDate}`
+          : new Date().toISOString().slice(0, 10);
+        triggerBlobDownload(blob, `Account_Data_${stamp}.pdf`);
+        toast.success("Account PDF downloaded successfully");
+        onOpenChange(false);
+      } catch (syncErr: unknown) {
+        // The sync /accounts/export handler in older backend builds can fail with custom dates
+        // (and /api/account/download may not be deployed), whereas POST /api/downloads passes
+        // (timeframe, fromDate, toDate) directly to the PDF generator.
+        if (custom && (!isApiError(syncErr) || syncErr.status === 0 || syncErr.status >= 400)) {
+          await startAsyncExport();
+          return;
+        }
+        throw syncErr;
+      }
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error || isApiError(err) ? err.message : "Failed to download PDF export.";
       toast.error(msg);
     } finally {
       setIsExportingSync(false);
@@ -149,7 +129,7 @@ export function ExportAccountDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <div className="flex items-center gap-2">
               <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary">
@@ -169,34 +149,26 @@ export function ExportAccountDialog({
                 <Label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Timeframe Filter
                 </Label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 text-xs text-primary hover:text-primary/80 px-1"
-                  onClick={() => setUseCustomDates((prev) => !prev)}
-                >
-                  {useCustomDates ? "Use Preset Timeframes" : "Custom Date Range"}
-                </Button>
               </div>
 
-              {!useCustomDates ? (
-                <Select
-                  value={timeframe}
-                  onValueChange={(val: TimeframeFilter) => setTimeframe(val)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select timeframe" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="weekly">Weekly (Last 7 Days)</SelectItem>
-                    <SelectItem value="monthly">Monthly (Last 30 Days)</SelectItem>
-                    <SelectItem value="quarterly">Quarterly (Last 90 Days)</SelectItem>
-                    <SelectItem value="yearly">Yearly (Last 365 Days)</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
-                <div className="grid grid-cols-2 gap-3">
+              <Select
+                disabled={isExportingSync}
+                value={timeframe}
+                onValueChange={(val: TimeframeFilter) => setTimeframe(val)}
+              >
+                <SelectTrigger aria-label="Timeframe filter" className="w-full">
+                  <SelectValue placeholder="Select timeframe" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="weekly">Weekly (Last 7 Days)</SelectItem>
+                  <SelectItem value="monthly">Monthly (Last 30 Days)</SelectItem>
+                  <SelectItem value="quarterly">Quarterly (Last 90 Days)</SelectItem>
+                  <SelectItem value="yearly">Yearly (Last 365 Days)</SelectItem>
+                  <SelectItem value="custom">Custom Date Range</SelectItem>
+                </SelectContent>
+              </Select>
+              {custom && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
                     <Label htmlFor="from-date" className="text-[11px] text-muted-foreground">
                       From Date
@@ -204,6 +176,11 @@ export function ExportAccountDialog({
                     <Input
                       id="from-date"
                       type="date"
+                      required
+                      disabled={isExportingSync}
+                      max={toDate || undefined}
+                      aria-invalid={hasDateValidationError}
+                      aria-describedby={dateError ? "account-date-error" : undefined}
                       value={fromDate}
                       onChange={(e) => setFromDate(e.target.value)}
                     />
@@ -215,12 +192,46 @@ export function ExportAccountDialog({
                     <Input
                       id="to-date"
                       type="date"
+                      required
+                      disabled={isExportingSync}
+                      min={fromDate || undefined}
+                      aria-invalid={hasDateValidationError}
+                      aria-describedby={dateError ? "account-date-error" : undefined}
                       value={toDate}
                       onChange={(e) => setToDate(e.target.value)}
                     />
                   </div>
                 </div>
               )}
+            </div>
+
+            {dateError ? (
+              <p
+                id="account-date-error"
+                role={hasDateValidationError ? "alert" : undefined}
+                className={
+                  hasDateValidationError
+                    ? "text-xs text-destructive"
+                    : "text-xs text-muted-foreground"
+                }
+              >
+                {dateError}
+              </p>
+            ) : (
+              custom && (
+                <p className="text-xs text-muted-foreground">
+                  Includes transactions from{" "}
+                  <span className="font-medium text-foreground">{formatDate(fromDate)}</span>{" "}
+                  through{" "}
+                  <span className="font-medium text-foreground">{formatDate(toDate)}</span>{" "}
+                  (both dates included).
+                </p>
+              )
+            )}
+            <div className="flex items-center gap-2">
+              <Checkbox id="account-export-logo" checked={isLogo} disabled={isExportingSync}
+                onCheckedChange={(checked) => setIsLogo(checked === true)} />
+              <Label htmlFor="account-export-logo">Include logo</Label>
             </div>
 
             {/* Estimation Results Panel */}
@@ -243,7 +254,7 @@ export function ExportAccountDialog({
                         : "border-amber-500/40 bg-amber-500/10 text-amber-500"
                     }`}
                   >
-                    {estimate.recommended === "sync" ? "Instant Stream" : "Background Queue"}
+                    {estimate.recommended === "sync" ? "Instant Stream" : "Large export"}
                   </Badge>
                 ) : null}
               </div>
@@ -285,9 +296,13 @@ export function ExportAccountDialog({
 
               {estimate && (
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  {estimate.recommended === "sync"
-                    ? "Dataset size is within threshold (< 3,000 rows). PDF will download instantly directly in your browser."
-                    : `High-volume dataset detected (${(estimate.rows ?? 0).toLocaleString()} rows). PDF will compile asynchronously in background to ensure zero server memory bottlenecks.`}
+                  {hasZeroCustomMatches
+                    ? "No transactions found for the selected date range."
+                    : estimate.recommended === "sync"
+                      ? "The server can stream this PDF directly to your browser."
+                      : custom
+                        ? "High-volume custom range detected. PDF will compile asynchronously in the background."
+                        : `High-volume dataset detected (${(estimate.rows ?? 0).toLocaleString()} rows). PDF will compile asynchronously in background to ensure zero server memory bottlenecks.`}
                 </p>
               )}
             </div>
@@ -304,7 +319,9 @@ export function ExportAccountDialog({
             </Button>
             <Button
               type="button"
-              disabled={isEstimating || isExportingSync}
+              disabled={
+                Boolean(dateError) || isEstimating || isExportingSync || hasZeroCustomMatches
+              }
               onClick={handleExport}
               className="shadow-glow gap-1.5"
             >
@@ -315,7 +332,7 @@ export function ExportAccountDialog({
               ) : (
                 <>
                   <Download className="h-4 w-4" />
-                  Download PDF
+                  Export PDF
                 </>
               )}
             </Button>

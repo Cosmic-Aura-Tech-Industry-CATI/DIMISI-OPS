@@ -94,17 +94,23 @@ function SubmitProofError({
   error,
   reset,
 }: {
-  error: Error | { message?: string };
+  error: unknown;
   reset: () => void;
 }) {
   const router = useRouter();
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" && error !== null && "message" in error
+        ? String((error as { message?: unknown }).message ?? "")
+        : "";
   return (
     <div className="glass max-w-xl mx-auto rounded-3xl p-8 text-center my-10">
       <h2 className="font-display text-lg font-semibold text-foreground">
         Unable to load submission form
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        {error?.message || "Something went wrong loading this task submission. Please try again."}
+        {message || "Something went wrong loading this task submission. Please try again."}
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Button

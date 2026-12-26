@@ -65,7 +65,13 @@ export interface UploadPdfResponse {
   message: string;
 }
 
-export type TimeframeFilter = "weekly" | "monthly" | "quarterly" | "yearly";
+export interface AccountKips {
+  totalCreditAmount: number;
+  totalDebitAmount: number;
+  totalBalance: number;
+}
+
+export type TimeframeFilter = "weekly" | "monthly" | "quarterly" | "yearly" | "custom";
 
 export interface AccountEstimateData {
   format: "pdf";

@@ -1,3 +1,5 @@
+import themeCss from "../theme.css?inline";
+
 export function renderErrorPage(): string {
   return `<!doctype html>
 <html lang="en">
@@ -6,17 +8,19 @@ export function renderErrorPage(): string {
     <title>This page didn't load</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #070707; color: #f5f5f5; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
-      .card { max-width: 28rem; width: 100%; text-align: center; padding: 2.5rem; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 1.5rem; backdrop-filter: blur(16px); }
-      h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem; color: #fff; }
-      p { color: #a1a1aa; margin: 0 0 1.5rem; font-size: 0.875rem; }
+      ${themeCss}
+      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: var(--page-wash), var(--background); color: var(--foreground); display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
+      .card { max-width: 28rem; width: 100%; text-align: center; padding: 2.5rem; background: var(--gradient-surface); border: 1px solid var(--border); border-radius: 1.5rem; backdrop-filter: blur(6px); }
+      h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 0.5rem; color: var(--foreground); }
+      p { color: var(--muted-foreground); margin: 0 0 1.5rem; font-size: 0.875rem; }
       .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
       a, button { padding: 0.5rem 1.25rem; border-radius: 9999px; font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer; text-decoration: none; border: 1px solid transparent; transition: all 0.2s; }
-      .primary { background: #d4af37; color: #000; font-weight: 600; }
+      .primary { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
       .primary:hover { opacity: 0.9; }
-      .secondary { background: rgba(255, 255, 255, 0.06); color: #f5f5f5; border-color: rgba(255, 255, 255, 0.15); }
-      .secondary:hover { background: rgba(255, 255, 255, 0.1); }
+      .secondary { background: var(--secondary); color: var(--foreground); border-color: var(--border); }
+      .secondary:hover { background: var(--accent); }
     </style>
+    <script>try { document.documentElement.classList.toggle("dark", localStorage.getItem("poll-theme") !== "light"); } catch {}</script>
   </head>
   <body>
     <div class="card">

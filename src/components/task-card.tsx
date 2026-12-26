@@ -199,7 +199,7 @@ function ActionButton({
     // Overdue tasks: Hide "Start Task" and display "Submit for Review" instead
     if (isOverdueAndEligible || isInProgress) {
       return (
-        <Button asChild className="w-full rounded-md shadow-glow bg-indigo-600 hover:bg-indigo-700 text-white">
+        <Button asChild className="w-full rounded-md shadow-glow bg-primary text-primary-foreground hover:bg-primary/90">
           <Link to="/employee/tasks/$id/submit" params={{ id: task.id || task._id || "" }}>
             <Send className="mr-1.5 h-4 w-4" /> Submit for Review
           </Link>

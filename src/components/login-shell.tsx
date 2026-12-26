@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Moon, Rocket, ShieldCheck, Sun, TrendingUp } from "lucide-react";
 import { useTheme } from "@/lib/theme";
@@ -16,28 +16,12 @@ export function LoginShell({ title, subtitle, children }: {
   children: ReactNode;
 }) {
   const { theme, setTheme } = useTheme();
-  const video = useRef<HTMLVideoElement>(null);
-  const backdrop = `/assets/login/${theme}`;
-
-  useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const player = video.current;
-    function syncPlayback() {
-      if (preference.matches) player?.pause();
-      else void player?.play().catch(() => {});
-    }
-    syncPlayback();
-    preference.addEventListener("change", syncPlayback);
-    return () => preference.removeEventListener("change", syncPlayback);
-  }, [theme]);
 
   return (
     <main className="login-scene" data-theme={theme}>
-      <video key={theme} ref={video} className="login-film" aria-hidden="true"
-        muted playsInline loop preload="none" poster={backdrop + ".jpg"} src={backdrop + ".mp4"} />
       <header className="login-header">
         <Link to="/" className="login-brand">
-          <img src="/assets/login/dimisi-wordmark.webp" alt="Dimisi home" width="1568" height="672" />
+          <img src="/assets/login/dimisi-wordmark.png" alt="Dimisi home" width="2000" height="670" />
         </Link>
         <div className="login-switch" role="group" aria-label="Color theme">
           {([{ mode: "light", Icon: Sun }, { mode: "dark", Icon: Moon }] as const).map(({ mode, Icon }) => (

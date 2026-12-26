@@ -65,6 +65,8 @@ export const API_ENDPOINTS = {
   },
   accounts: {
     all: "/accounts/all",
+    kips: "/accounts/kips",
+    customDownload: "/api/account/download",
     create: "/accounts/create",
     update: (id: string) => `/accounts/${id}/update`,
     delete: (id: string) => `/accounts/${id}/delete`,

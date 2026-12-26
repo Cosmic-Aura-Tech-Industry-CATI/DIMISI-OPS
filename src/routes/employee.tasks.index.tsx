@@ -605,7 +605,7 @@ function EmployeeTasksPage() {
                     ) : isOverdueAndEligible ? (
                       <Button
                         asChild
-                        className="w-full rounded-md shadow-glow bg-indigo-600 hover:bg-indigo-700 text-white"
+                        className="w-full rounded-md shadow-glow bg-primary text-primary-foreground hover:bg-primary/90"
                       >
                         <Link to="/employee/tasks/$id/submit" params={{ id: taskId }}>
                           <Send className="mr-1.5 h-4 w-4" />
@@ -615,7 +615,7 @@ function EmployeeTasksPage() {
                     ) : isInProgress ? (
                       <Button
                         asChild
-                        className="w-full rounded-md shadow-glow bg-indigo-600 hover:bg-indigo-700 text-white"
+                        className="w-full rounded-md shadow-glow bg-primary text-primary-foreground hover:bg-primary/90"
                       >
                         <Link to="/employee/tasks/$id/submit" params={{ id: taskId }}>
                           <Send className="mr-1.5 h-4 w-4" />
@@ -626,7 +626,7 @@ function EmployeeTasksPage() {
                       <Button
                         disabled={isRequesting}
                         onClick={() => handleRequestTask(task)}
-                        className="w-full rounded-md shadow-glow bg-violet-600 hover:bg-violet-700 text-white"
+                        className="w-full rounded-md shadow-glow bg-primary text-primary-foreground hover:bg-primary/90"
                       >
                         <CheckCircle2 className="mr-1.5 h-4 w-4" />
                         {isRequesting
@@ -789,7 +789,7 @@ function EmployeeTasksPage() {
                           <Button
                             size="sm"
                             asChild
-                            className="rounded-full bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
+                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
                           >
                             <Link to="/employee/tasks/$id/submit" params={{ id: taskId }}>
                               <Send className="mr-1.5 h-3.5 w-3.5" />
@@ -800,7 +800,7 @@ function EmployeeTasksPage() {
                           <Button
                             size="sm"
                             asChild
-                            className="rounded-full bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
+                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
                           >
                             <Link to="/employee/tasks/$id/submit" params={{ id: taskId }}>
                               <Send className="mr-1.5 h-3.5 w-3.5" />
@@ -812,7 +812,7 @@ function EmployeeTasksPage() {
                             size="sm"
                             disabled={isRequesting}
                             onClick={() => handleRequestTask(task)}
-                            className="rounded-full bg-violet-600 text-white hover:bg-violet-700 shadow-sm"
+                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
                           >
                             <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
                             {isRequesting

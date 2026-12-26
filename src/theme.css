@@ -1,0 +1,216 @@
+/* ==========================================================================
+   Dimisi Ops — Metallic Copper & Obsidian Glass Design System
+   Centralized global tokens for Dark (Obsidian/Copper) and Light (Alabaster/Copper)
+   themes. Login pages (.login-scene) preserve their standalone palette below.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Core brand palette */
+  --obsidian: #050505;
+  --deep-espresso: #1c100b;
+  --polished-copper: #c58c60;
+  --metallic-bronze: #925b38;
+  --champagne-gold: #e8bc94;
+  --platinum-white: #f5f5f7;
+  --muted-silver: #a1a1a6;
+
+  /* Legacy alias tokens retained for compatibility across existing utilities */
+  --espresso: var(--deep-espresso);
+  --brown: var(--metallic-bronze);
+  --taupe: var(--polished-copper);
+  --grey: var(--muted-silver);
+  --beige: #e9e0d7;
+  --ivory: #f6f3ef;
+
+  /* Sharp architectural corners (0–4px) */
+  --radius: 3px;
+
+  /* Light theme adaptation: brushed warm alabaster & polished copper */
+  --background: #f5f2ee;
+  --foreground: #14100d;
+  --primary: var(--metallic-bronze);
+  --primary-foreground: var(--platinum-white);
+  --primary-ink: var(--metallic-bronze);
+  --card: #f9f7f4;
+  --card-foreground: var(--foreground);
+  --popover: #fbf9f6;
+  --popover-foreground: var(--foreground);
+  --secondary: #ece5dc;
+  --secondary-foreground: var(--foreground);
+  --muted: #ece5dc;
+  --muted-foreground: #5a4e46;
+  --accent: color-mix(in srgb, var(--polished-copper) 16%, #f5f2ee);
+  --accent-foreground: var(--foreground);
+  --border: rgb(146 91 56 / 0.22);
+  --input: rgb(146 91 56 / 0.30);
+  --ring: var(--metallic-bronze);
+
+  --success: #1f6b47;
+  --warning: #8f5712;
+  --info: #285b7a;
+  --destructive: #a1342c;
+  --success-foreground: var(--platinum-white);
+  --warning-foreground: var(--platinum-white);
+  --info-foreground: var(--platinum-white);
+  --destructive-foreground: var(--platinum-white);
+
+  --chart-1: var(--polished-copper);
+  --chart-2: var(--success);
+  --chart-3: var(--info);
+  --chart-4: var(--metallic-bronze);
+  --chart-5: #7c5c7e;
+  --chart-6: #3d7570;
+
+  --sidebar: rgb(250 247 243 / 0.86);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: rgb(197 140 96 / 0.14);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: rgb(146 91 56 / 0.20);
+  --sidebar-ring: var(--ring);
+
+  --glow-rgb: 197 140 96;
+  --copper-rgb: 146 91 56;
+  --glass-bg: rgb(252 249 245 / 0.78);
+  --glass-bg-strong: rgb(253 251 248 / 0.90);
+  --glass-border: rgb(146 91 56 / 0.20);
+  --glass-border-hover: rgb(146 91 56 / 0.42);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 1px 0 0 rgb(255 255 255 / 0.40);
+  --gradient-surface: linear-gradient(
+    155deg,
+    rgb(255 253 250 / 0.82) 0%,
+    rgb(246 241 235 / 0.78) 60%,
+    rgb(239 232 224 / 0.82) 100%
+  );
+  --gradient-copper: linear-gradient(
+    135deg,
+    var(--champagne-gold) 0%,
+    var(--polished-copper) 48%,
+    var(--metallic-bronze) 100%
+  );
+  --gradient-button: linear-gradient(
+    135deg,
+    #a96e46 0%,
+    var(--metallic-bronze) 55%,
+    #77482b 100%
+  );
+  --panel-shadow:
+    var(--glass-highlight),
+    0 1px 2px rgb(28 16 11 / 0.06),
+    0 12px 28px -18px rgb(28 16 11 / 0.22);
+  --panel-shadow-hover:
+    var(--glass-highlight),
+    0 4px 10px rgb(28 16 11 / 0.08),
+    0 18px 38px -18px rgb(146 91 56 / 0.28);
+  --page-wash:
+    radial-gradient(ellipse at 85% 0%, rgb(197 140 96 / 0.14), transparent 46%),
+    radial-gradient(ellipse at 8% 95%, rgb(146 91 56 / 0.09), transparent 48%);
+  --bg-image: url("/assets/copper-wave-bg-light.jpg");
+  --bg-overlay: linear-gradient(
+    160deg,
+    rgb(252 250 247 / 0.42) 0%,
+    rgb(248 244 239 / 0.28) 52%,
+    rgb(244 238 231 / 0.48) 100%
+  );
+  --bg-image-opacity: 0.94;
+  --bg-image-filter: contrast(1.02) saturate(1.04);
+  --table-head-bg: rgb(236 229 220 / 0.72);
+  --table-row-hover: rgb(197 140 96 / 0.09);
+  --input-glass-bg: rgb(255 253 250 / 0.78);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Obsidian Black & Metallic Copper palette */
+  --background: var(--obsidian);
+  --foreground: var(--platinum-white);
+  --primary: var(--polished-copper);
+  --primary-foreground: var(--obsidian);
+  --primary-ink: var(--champagne-gold);
+  --card: #110b08;
+  --card-foreground: var(--platinum-white);
+  --popover: #140d09;
+  --popover-foreground: var(--platinum-white);
+  --secondary: var(--deep-espresso);
+  --secondary-foreground: var(--platinum-white);
+  --muted: #160e0a;
+  --muted-foreground: var(--muted-silver);
+  --accent: color-mix(in srgb, var(--metallic-bronze) 28%, var(--deep-espresso));
+  --accent-foreground: var(--champagne-gold);
+  --border: rgb(197 140 96 / 0.18);
+  --input: rgb(197 140 96 / 0.24);
+  --ring: var(--champagne-gold);
+
+  --success: #6ec59a;
+  --warning: var(--champagne-gold);
+  --info: #8bb8d4;
+  --destructive: #e58077;
+  --success-foreground: var(--obsidian);
+  --warning-foreground: var(--obsidian);
+  --info-foreground: var(--obsidian);
+  --destructive-foreground: var(--obsidian);
+
+  --chart-1: var(--polished-copper);
+  --chart-2: var(--success);
+  --chart-3: var(--info);
+  --chart-4: var(--champagne-gold);
+  --chart-5: #c3a4bd;
+  --chart-6: #85b8ae;
+
+  --sidebar: rgb(10 7 5 / 0.76);
+  --sidebar-foreground: var(--platinum-white);
+  --sidebar-primary: var(--polished-copper);
+  --sidebar-primary-foreground: var(--obsidian);
+  --sidebar-accent: rgb(197 140 96 / 0.14);
+  --sidebar-accent-foreground: var(--platinum-white);
+  --sidebar-border: rgb(232 188 148 / 0.13);
+  --sidebar-ring: var(--champagne-gold);
+
+  --glow-rgb: 232 188 148;
+  --copper-rgb: 197 140 96;
+  --glass-bg: rgb(18 11 8 / 0.66);
+  --glass-bg-strong: rgb(16 10 7 / 0.86);
+  --glass-border: rgb(232 188 148 / 0.14);
+  --glass-border-hover: rgb(232 188 148 / 0.36);
+  --glass-highlight: inset 0 1px 0 rgb(232 188 148 / 0.14), inset 1px 0 0 rgb(232 188 148 / 0.05);
+  --gradient-surface: linear-gradient(
+    155deg,
+    rgb(28 16 11 / 0.64) 0%,
+    rgb(12 8 6 / 0.74) 55%,
+    rgb(5 5 5 / 0.82) 100%
+  );
+  --gradient-button: linear-gradient(
+    135deg,
+    var(--champagne-gold) 0%,
+    var(--polished-copper) 50%,
+    var(--metallic-bronze) 100%
+  );
+  --panel-shadow:
+    var(--glass-highlight),
+    0 1px 2px rgb(0 0 0 / 0.55),
+    0 14px 36px -14px rgb(0 0 0 / 0.78);
+  --panel-shadow-hover:
+    inset 0 1px 0 rgb(232 188 148 / 0.24),
+    inset 1px 0 0 rgb(232 188 148 / 0.08),
+    0 18px 42px -14px rgb(0 0 0 / 0.86),
+    0 0 0 1px rgb(232 188 148 / 0.10);
+  --page-wash:
+    radial-gradient(ellipse at 92% 4%, rgb(197 140 96 / 0.12), transparent 44%),
+    radial-gradient(ellipse at 6% 94%, rgb(146 91 56 / 0.10), transparent 48%);
+  --bg-image: url("/assets/copper-wave-bg.jpg");
+  --bg-overlay: linear-gradient(
+    160deg,
+    rgb(5 5 5 / 0.76) 0%,
+    rgb(10 6 4 / 0.58) 46%,
+    rgb(5 5 5 / 0.84) 100%
+  );
+  --bg-image-opacity: 0.78;
+  --bg-image-filter: contrast(1.06) brightness(0.86);
+  --table-head-bg: rgb(28 16 11 / 0.62);
+  --table-row-hover: rgb(197 140 96 / 0.08);
+  --input-glass-bg: rgb(10 7 6 / 0.62);
+}

@@ -33,19 +33,27 @@ export function filterTransactionsByDateRange(
   if (!transactions || transactions.length === 0) return [];
 
   if (fromDate || toDate) {
-    const start = fromDate ? new Date(fromDate) : new Date(0);
-    const end = toDate ? new Date(toDate) : new Date();
-    end.setHours(23, 59, 59, 999);
+    const parseBoundary = (dateStr: string, isEnd: boolean): Date => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        return new Date(`${dateStr}${isEnd ? "T23:59:59.999Z" : "T00:00:00.000Z"}`);
+      }
+      const parsed = new Date(dateStr);
+      if (isEnd && !isNaN(parsed.getTime())) {
+        parsed.setUTCHours(23, 59, 59, 999);
+      }
+      return parsed;
+    };
 
-    const filtered = transactions.filter((t) => {
+    const start = fromDate ? parseBoundary(fromDate, false) : new Date(0);
+    const end = toDate ? parseBoundary(toDate, true) : new Date();
+
+    return transactions.filter((t) => {
       const d = new Date(t.transactionDate);
       return !isNaN(d.getTime()) && d >= start && d <= end;
     });
-
-    return filtered.length > 0 ? filtered : transactions;
   }
 
-  if (timeframe) {
+  if (timeframe && timeframe !== "custom") {
     const now = new Date();
     const end = new Date(now);
     end.setHours(23, 59, 59, 999);
@@ -69,12 +77,10 @@ export function filterTransactionsByDateRange(
         return transactions;
     }
 
-    const filtered = transactions.filter((t) => {
+    return transactions.filter((t) => {
       const d = new Date(t.transactionDate);
       return !isNaN(d.getTime()) && d >= start && d <= end;
     });
-
-    return filtered.length > 0 ? filtered : transactions;
   }
 
   return transactions;

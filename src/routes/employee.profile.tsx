@@ -700,8 +700,8 @@ function ProfilePage() {
                 <AreaChart data={weeklyTrend}>
                   <defs>
                     <linearGradient id="ptsGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.4} />
+                      <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
@@ -735,7 +735,7 @@ function ProfilePage() {
                     type="monotone"
                     dataKey="points"
                     name="Points"
-                    stroke="var(--primary)"
+                    stroke="var(--chart-1)"
                     strokeWidth={2}
                     fill="url(#ptsGrad)"
                   />
@@ -771,8 +771,8 @@ function ProfilePage() {
                 <AreaChart data={pointsHistory}>
                   <defs>
                     <linearGradient id="cumGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
@@ -806,7 +806,7 @@ function ProfilePage() {
                     type="monotone"
                     dataKey="cumulative"
                     name="Cumulative Points"
-                    stroke="var(--primary)"
+                    stroke="var(--chart-1)"
                     strokeWidth={2}
                     fill="url(#cumGrad)"
                   />
@@ -864,7 +864,7 @@ function ProfilePage() {
                   <Bar
                     dataKey="tasks"
                     name="Tasks Completed"
-                    fill="var(--primary)"
+                    fill="var(--chart-1)"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>

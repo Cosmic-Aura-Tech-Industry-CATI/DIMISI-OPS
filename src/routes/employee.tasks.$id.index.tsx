@@ -139,7 +139,7 @@ function EmployeeTaskDetail() {
               </Link>
             </Button>
           ) : (isOverdueAndEligible || isInProgress) ? (
-            <Button asChild className="rounded-md shadow-glow bg-indigo-600 text-white hover:bg-indigo-700">
+            <Button asChild className="rounded-md shadow-glow bg-primary text-primary-foreground hover:bg-primary/90">
               <Link to="/employee/tasks/$id/submit" params={{ id: targetTaskId }}>
                 <Send className="mr-1.5 h-4 w-4" /> Submit for Review
               </Link>

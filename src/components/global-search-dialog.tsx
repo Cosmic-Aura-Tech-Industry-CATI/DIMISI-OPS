@@ -137,7 +137,7 @@ export function GlobalSearchDialog({
                 }
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 cursor-pointer"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-500/10 text-blue-500">
+                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
                   <FolderKanban className="h-4 w-4" />
                 </div>
                 <div className="flex flex-1 items-center justify-between">
@@ -157,7 +157,7 @@ export function GlobalSearchDialog({
                 }
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 cursor-pointer"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-500">
+                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-success/10 text-success">
                   <Users className="h-4 w-4" />
                 </div>
                 <div className="flex flex-1 items-center justify-between">
@@ -177,7 +177,7 @@ export function GlobalSearchDialog({
                 }
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 cursor-pointer"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-500/10 text-amber-500">
+                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-warning/10 text-warning">
                   <Shield className="h-4 w-4" />
                 </div>
                 <div className="flex flex-1 items-center justify-between">
@@ -196,7 +196,7 @@ export function GlobalSearchDialog({
               }
               className="flex items-center gap-2.5 rounded-lg px-3 py-2 cursor-pointer"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-purple-500/10 text-purple-500">
+              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
                 <Sparkles className="h-4 w-4" />
               </div>
               <div className="flex flex-1 items-center justify-between">
@@ -394,7 +394,7 @@ export function GlobalSearchDialog({
             <kbd className="rounded border bg-muted px-1 py-0.5 font-mono text-[10px]">esc</kbd> close
           </span>
         </div>
-        <span className="text-[10px] text-muted-foreground/70">Powered by Dimisi Search</span>
+        <span className="text-[10px] text-muted-foreground">Powered by Dimisi Search</span>
       </div>
     </CommandDialog>
   );

@@ -12,27 +12,11 @@ interface StatCardProps {
   accent?: "primary" | "success" | "warning" | "info";
 }
 
-const accentMap: Record<NonNullable<StatCardProps["accent"]>, { grad: string; ring: string; icon: string }> = {
-  primary: {
-    grad: "from-primary/70 to-primary",
-    ring: "shadow-[0_0_40px_-8px_rgb(255_255_255/0.18)]",
-    icon: "bg-primary/15 text-primary",
-  },
-  success: {
-    grad: "from-primary/70 to-primary",
-    ring: "shadow-[0_0_40px_-8px_rgb(255_255_255/0.14)]",
-    icon: "bg-primary/15 text-primary",
-  },
-  warning: {
-    grad: "from-primary/70 to-primary",
-    ring: "shadow-[0_0_40px_-8px_rgb(255_255_255/0.12)]",
-    icon: "bg-primary/15 text-primary",
-  },
-  info: {
-    grad: "from-primary/70 to-primary",
-    ring: "shadow-[0_0_40px_-8px_rgb(255_255_255/0.10)]",
-    icon: "bg-primary/15 text-primary",
-  },
+const accentMap = {
+  primary: "border border-primary/25 bg-primary/10 text-[var(--primary-ink)]",
+  success: "border border-success/25 bg-success/10 text-success",
+  warning: "border border-warning/25 bg-warning/10 text-warning",
+  info: "border border-info/25 bg-info/10 text-info",
 };
 
 export function StatCard({ label, value, icon: Icon, delta, hint, accent = "primary" }: StatCardProps) {
@@ -41,16 +25,16 @@ export function StatCard({ label, value, icon: Icon, delta, hint, accent = "prim
   const tone = accentMap[accent];
   return (
     <article
-      className="glass hover-lift group relative overflow-hidden rounded-2xl p-5 animate-in fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none"
+      className="stat-spotlight glass hover-lift group relative overflow-hidden rounded-[4px] p-5 animate-in fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none"
+      onPointerMove={(event) => {
+        if (event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
+        const card = event.currentTarget;
+        const bounds = card.getBoundingClientRect();
+        card.style.setProperty("--spot-x", `${event.clientX - bounds.left}px`);
+        card.style.setProperty("--spot-y", `${event.clientY - bounds.top}px`);
+      }}
       aria-label={`${label}: ${value}`}
     >
-      <div
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br opacity-25 blur-3xl transition-opacity duration-500 group-hover:opacity-50",
-          tone.grad,
-        )}
-      />
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p data-stat-label className="line-clamp-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground [overflow-wrap:normal]" title={label}>{label}</p>
@@ -59,8 +43,8 @@ export function StatCard({ label, value, icon: Icon, delta, hint, accent = "prim
         </div>
         <div
           className={cn(
-            "grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110",
-            tone.icon,
+            "grid h-10 w-10 shrink-0 place-items-center rounded-[3px]",
+            tone,
           )}
           aria-hidden
         >
@@ -71,10 +55,10 @@ export function StatCard({ label, value, icon: Icon, delta, hint, accent = "prim
         <div className="relative mt-4 flex items-center gap-1.5 text-xs">
           <span
             className={cn(
-              "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-medium",
-              flat && "bg-muted text-muted-foreground",
-              !flat && positive && "bg-primary/15 text-primary",
-              !flat && !positive && "bg-destructive/15 text-destructive",
+              "inline-flex items-center gap-0.5 rounded-[2px] border border-transparent px-2 py-0.5 font-medium",
+              flat && "border-border/50 bg-muted text-muted-foreground",
+              !flat && positive && "border-success/25 bg-success/10 text-success",
+              !flat && !positive && "border-destructive/25 bg-destructive/15 text-destructive",
             )}
           >
             {flat ? (

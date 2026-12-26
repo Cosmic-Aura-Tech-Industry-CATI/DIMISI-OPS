@@ -67,13 +67,13 @@ export const Route = createFileRoute("/employee/leaderboard")({
 });
 
 const podium = [
-  { Icon: Crown, ring: "from-[oklch(0.85_0.16_85)] to-[oklch(0.75_0.19_65)]", label: "Champion" },
+  { Icon: Crown, ring: "from-[var(--beige)] to-[var(--taupe)] text-[var(--espresso)]", label: "Champion" },
   {
     Icon: Trophy,
-    ring: "from-[oklch(0.85_0.03_260)] to-[oklch(0.7_0.04_260)]",
+    ring: "from-[var(--ivory)] to-[var(--grey)] text-[var(--espresso)]",
     label: "Runner-up",
   },
-  { Icon: Medal, ring: "from-[oklch(0.7_0.13_45)] to-[oklch(0.55_0.14_35)]", label: "Third place" },
+  { Icon: Medal, ring: "from-[var(--brown)] to-[var(--espresso)] text-[var(--ivory)]", label: "Third place" },
 ];
 
 function initials(name: string) {
@@ -379,7 +379,7 @@ function EmployeeLeaderboardPage() {
                     <div className="relative flex items-center justify-center gap-2">
                       <div
                         className={cn(
-                          "grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-glow",
+                          "grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br shadow-glow",
                           ring,
                         )}
                       >
@@ -486,7 +486,7 @@ function EmployeeLeaderboardPage() {
                               e.rank === 1 &&
                                 "bg-gradient-to-br from-primary/30 to-primary/20 text-primary",
                               e.rank === 2 &&
-                                "bg-gradient-to-br from-slate-400/30 to-slate-500/20 text-slate-200",
+                                "bg-secondary text-secondary-foreground",
                               e.rank === 3 &&
                                 "bg-gradient-to-br from-primary/30 to-primary/15 text-primary",
                               e.rank > 3 && "bg-muted text-muted-foreground",

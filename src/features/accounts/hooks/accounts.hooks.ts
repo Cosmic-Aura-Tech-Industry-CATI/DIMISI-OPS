@@ -58,6 +58,13 @@ export function useAccountsQuery(
   });
 }
 
+export function useAccountKipsQuery() {
+  return useQuery({
+    queryKey: queryKeys.accounts.stats(),
+    queryFn: accountsApi.getAccountKips,
+  });
+}
+
 /**
  * 2. POST /api/v1/accounts/create
  * Creates a new transaction and automatically invalidates the accounts cache.
