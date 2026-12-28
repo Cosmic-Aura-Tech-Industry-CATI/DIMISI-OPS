@@ -26,6 +26,9 @@ import {
   Megaphone,
   ScrollText,
   Download,
+  CalendarDays,
+  Gift,
+  Briefcase,
 } from "lucide-react";
 import {
   Sidebar,
@@ -59,6 +62,9 @@ const adminNav = {
     { title: "Task Reviews", url: "/admin/task-reviews", icon: ClipboardCheck },
     { title: "Dimisi-Learnings", url: "/admin/learnings", icon: GraduationCap },
     { title: "Leaderboard", url: "/admin/leaderboard", icon: Trophy },
+    { title: "Events", url: "/admin/events", icon: CalendarDays },
+    { title: "Rewards", url: "/admin/rewards", icon: Gift },
+    { title: "Project Workspace", url: "/admin/project-workspace", icon: Briefcase },
   ],
   insights: [
     { title: "Notice Board", url: "/admin/notices", icon: Megaphone },
@@ -85,6 +91,9 @@ const employeeNav = {
     { title: "Notice Board", url: "/employee/notices", icon: Megaphone },
     { title: "Activity", url: "/employee/history", icon: History },
     { title: "Notifications", url: "/employee/notifications", icon: Bell },
+    { title: "Events", url: "/employee/events", icon: CalendarDays },
+    { title: "Rewards", url: "/employee/rewards", icon: Gift },
+    { title: "Projects", url: "/employee/projects", icon: FolderKanban },
   ],
   account: [
     { title: "Profile", url: "/employee/profile", icon: UserCircle },

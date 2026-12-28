@@ -20,18 +20,22 @@ import { Route as AdminAccountsRouteImport } from './routes/admin.accounts'
 import { Route as AdminActivityRouteImport } from './routes/admin.activity'
 import { Route as AdminAuditLogsRouteImport } from './routes/admin.audit-logs'
 import { Route as AdminDepartmentsRouteImport } from './routes/admin.departments'
+import { Route as AdminEventsRouteImport } from './routes/admin.events'
 import { Route as AdminLeaderboardRouteImport } from './routes/admin.leaderboard'
 import { Route as AdminLearningsRouteImport } from './routes/admin.learnings'
 import { Route as AdminNoticesRouteImport } from './routes/admin.notices'
 import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
 import { Route as AdminProfileRouteImport } from './routes/admin.profile'
+import { Route as AdminProjectWorkspaceRouteImport } from './routes/admin.project-workspace'
 import { Route as AdminProjectsRouteImport } from './routes/admin.projects'
 import { Route as AdminReportsRouteImport } from './routes/admin.reports'
+import { Route as AdminRewardsRouteImport } from './routes/admin.rewards'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as AdminTaskReviewsRouteImport } from './routes/admin.task-reviews'
 import { Route as EmployeeIndexRouteImport } from './routes/employee.index'
 import { Route as EmployeeCompletedRouteImport } from './routes/employee.completed'
+import { Route as EmployeeEventsRouteImport } from './routes/employee.events'
 import { Route as EmployeeHistoryRouteImport } from './routes/employee.history'
 import { Route as EmployeeLeaderboardRouteImport } from './routes/employee.leaderboard'
 import { Route as EmployeeLearningsRouteImport } from './routes/employee.learnings'
@@ -42,7 +46,9 @@ import { Route as EmployeePendingReviewRouteImport } from './routes/employee.pen
 import { Route as EmployeePerformanceRouteImport } from './routes/employee.performance'
 import { Route as EmployeePointsRouteImport } from './routes/employee.points'
 import { Route as EmployeeProfileRouteImport } from './routes/employee.profile'
+import { Route as EmployeeProjectsRouteImport } from './routes/employee.projects'
 import { Route as EmployeeRejectedRouteImport } from './routes/employee.rejected'
+import { Route as EmployeeRewardsRouteImport } from './routes/employee.rewards'
 import { Route as EmployeeSettingsRouteImport } from './routes/employee.settings'
 import { Route as EmployeeStatisticsRouteImport } from './routes/employee.statistics'
 import { Route as EmployeeSupportRouteImport } from './routes/employee.support'
@@ -120,6 +126,11 @@ const AdminDepartmentsRoute = AdminDepartmentsRouteImport.update({
   path: '/departments',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminEventsRoute = AdminEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminLeaderboardRoute = AdminLeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
@@ -145,6 +156,11 @@ const AdminProfileRoute = AdminProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminProjectWorkspaceRoute = AdminProjectWorkspaceRouteImport.update({
+  id: '/project-workspace',
+  path: '/project-workspace',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminProjectsRoute = AdminProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
@@ -153,6 +169,11 @@ const AdminProjectsRoute = AdminProjectsRouteImport.update({
 const AdminReportsRoute = AdminReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRewardsRoute = AdminRewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSettingsRoute = AdminSettingsRouteImport.update({
@@ -178,6 +199,11 @@ const EmployeeIndexRoute = EmployeeIndexRouteImport.update({
 const EmployeeCompletedRoute = EmployeeCompletedRouteImport.update({
   id: '/completed',
   path: '/completed',
+  getParentRoute: () => EmployeeRoute,
+} as any)
+const EmployeeEventsRoute = EmployeeEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
   getParentRoute: () => EmployeeRoute,
 } as any)
 const EmployeeHistoryRoute = EmployeeHistoryRouteImport.update({
@@ -230,9 +256,19 @@ const EmployeeProfileRoute = EmployeeProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => EmployeeRoute,
 } as any)
+const EmployeeProjectsRoute = EmployeeProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => EmployeeRoute,
+} as any)
 const EmployeeRejectedRoute = EmployeeRejectedRouteImport.update({
   id: '/rejected',
   path: '/rejected',
+  getParentRoute: () => EmployeeRoute,
+} as any)
+const EmployeeRewardsRoute = EmployeeRewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
   getParentRoute: () => EmployeeRoute,
 } as any)
 const EmployeeSettingsRoute = EmployeeSettingsRouteImport.update({
@@ -353,17 +389,21 @@ export interface FileRoutesByFullPath {
   '/admin/activity': typeof AdminActivityRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/events': typeof AdminEventsRoute
   '/admin/leaderboard': typeof AdminLeaderboardRoute
   '/admin/learnings': typeof AdminLearningsRoute
   '/admin/notices': typeof AdminNoticesRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/profile': typeof AdminProfileRoute
+  '/admin/project-workspace': typeof AdminProjectWorkspaceRoute
   '/admin/projects': typeof AdminProjectsRoute
   '/admin/reports': typeof AdminReportsRoute
+  '/admin/rewards': typeof AdminRewardsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
   '/admin/task-reviews': typeof AdminTaskReviewsRoute
   '/employee/completed': typeof EmployeeCompletedRoute
+  '/employee/events': typeof EmployeeEventsRoute
   '/employee/history': typeof EmployeeHistoryRoute
   '/employee/leaderboard': typeof EmployeeLeaderboardRoute
   '/employee/learnings': typeof EmployeeLearningsRoute
@@ -374,7 +414,9 @@ export interface FileRoutesByFullPath {
   '/employee/performance': typeof EmployeePerformanceRoute
   '/employee/points': typeof EmployeePointsRoute
   '/employee/profile': typeof EmployeeProfileRoute
+  '/employee/projects': typeof EmployeeProjectsRoute
   '/employee/rejected': typeof EmployeeRejectedRoute
+  '/employee/rewards': typeof EmployeeRewardsRoute
   '/employee/settings': typeof EmployeeSettingsRoute
   '/employee/statistics': typeof EmployeeStatisticsRoute
   '/employee/support': typeof EmployeeSupportRoute
@@ -408,17 +450,21 @@ export interface FileRoutesByTo {
   '/admin/activity': typeof AdminActivityRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/events': typeof AdminEventsRoute
   '/admin/leaderboard': typeof AdminLeaderboardRoute
   '/admin/learnings': typeof AdminLearningsRoute
   '/admin/notices': typeof AdminNoticesRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/profile': typeof AdminProfileRoute
+  '/admin/project-workspace': typeof AdminProjectWorkspaceRoute
   '/admin/projects': typeof AdminProjectsRoute
   '/admin/reports': typeof AdminReportsRoute
+  '/admin/rewards': typeof AdminRewardsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
   '/admin/task-reviews': typeof AdminTaskReviewsRoute
   '/employee/completed': typeof EmployeeCompletedRoute
+  '/employee/events': typeof EmployeeEventsRoute
   '/employee/history': typeof EmployeeHistoryRoute
   '/employee/leaderboard': typeof EmployeeLeaderboardRoute
   '/employee/learnings': typeof EmployeeLearningsRoute
@@ -429,7 +475,9 @@ export interface FileRoutesByTo {
   '/employee/performance': typeof EmployeePerformanceRoute
   '/employee/points': typeof EmployeePointsRoute
   '/employee/profile': typeof EmployeeProfileRoute
+  '/employee/projects': typeof EmployeeProjectsRoute
   '/employee/rejected': typeof EmployeeRejectedRoute
+  '/employee/rewards': typeof EmployeeRewardsRoute
   '/employee/settings': typeof EmployeeSettingsRoute
   '/employee/statistics': typeof EmployeeStatisticsRoute
   '/employee/support': typeof EmployeeSupportRoute
@@ -464,17 +512,21 @@ export interface FileRoutesById {
   '/admin/activity': typeof AdminActivityRoute
   '/admin/audit-logs': typeof AdminAuditLogsRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/events': typeof AdminEventsRoute
   '/admin/leaderboard': typeof AdminLeaderboardRoute
   '/admin/learnings': typeof AdminLearningsRoute
   '/admin/notices': typeof AdminNoticesRoute
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/profile': typeof AdminProfileRoute
+  '/admin/project-workspace': typeof AdminProjectWorkspaceRoute
   '/admin/projects': typeof AdminProjectsRoute
   '/admin/reports': typeof AdminReportsRoute
+  '/admin/rewards': typeof AdminRewardsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/support': typeof AdminSupportRoute
   '/admin/task-reviews': typeof AdminTaskReviewsRoute
   '/employee/completed': typeof EmployeeCompletedRoute
+  '/employee/events': typeof EmployeeEventsRoute
   '/employee/history': typeof EmployeeHistoryRoute
   '/employee/leaderboard': typeof EmployeeLeaderboardRoute
   '/employee/learnings': typeof EmployeeLearningsRoute
@@ -485,7 +537,9 @@ export interface FileRoutesById {
   '/employee/performance': typeof EmployeePerformanceRoute
   '/employee/points': typeof EmployeePointsRoute
   '/employee/profile': typeof EmployeeProfileRoute
+  '/employee/projects': typeof EmployeeProjectsRoute
   '/employee/rejected': typeof EmployeeRejectedRoute
+  '/employee/rewards': typeof EmployeeRewardsRoute
   '/employee/settings': typeof EmployeeSettingsRoute
   '/employee/statistics': typeof EmployeeStatisticsRoute
   '/employee/support': typeof EmployeeSupportRoute
@@ -523,17 +577,21 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/audit-logs'
     | '/admin/departments'
+    | '/admin/events'
     | '/admin/leaderboard'
     | '/admin/learnings'
     | '/admin/notices'
     | '/admin/notifications'
     | '/admin/profile'
+    | '/admin/project-workspace'
     | '/admin/projects'
     | '/admin/reports'
+    | '/admin/rewards'
     | '/admin/settings'
     | '/admin/support'
     | '/admin/task-reviews'
     | '/employee/completed'
+    | '/employee/events'
     | '/employee/history'
     | '/employee/leaderboard'
     | '/employee/learnings'
@@ -544,7 +602,9 @@ export interface FileRouteTypes {
     | '/employee/performance'
     | '/employee/points'
     | '/employee/profile'
+    | '/employee/projects'
     | '/employee/rejected'
+    | '/employee/rewards'
     | '/employee/settings'
     | '/employee/statistics'
     | '/employee/support'
@@ -578,17 +638,21 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/audit-logs'
     | '/admin/departments'
+    | '/admin/events'
     | '/admin/leaderboard'
     | '/admin/learnings'
     | '/admin/notices'
     | '/admin/notifications'
     | '/admin/profile'
+    | '/admin/project-workspace'
     | '/admin/projects'
     | '/admin/reports'
+    | '/admin/rewards'
     | '/admin/settings'
     | '/admin/support'
     | '/admin/task-reviews'
     | '/employee/completed'
+    | '/employee/events'
     | '/employee/history'
     | '/employee/leaderboard'
     | '/employee/learnings'
@@ -599,7 +663,9 @@ export interface FileRouteTypes {
     | '/employee/performance'
     | '/employee/points'
     | '/employee/profile'
+    | '/employee/projects'
     | '/employee/rejected'
+    | '/employee/rewards'
     | '/employee/settings'
     | '/employee/statistics'
     | '/employee/support'
@@ -633,17 +699,21 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/audit-logs'
     | '/admin/departments'
+    | '/admin/events'
     | '/admin/leaderboard'
     | '/admin/learnings'
     | '/admin/notices'
     | '/admin/notifications'
     | '/admin/profile'
+    | '/admin/project-workspace'
     | '/admin/projects'
     | '/admin/reports'
+    | '/admin/rewards'
     | '/admin/settings'
     | '/admin/support'
     | '/admin/task-reviews'
     | '/employee/completed'
+    | '/employee/events'
     | '/employee/history'
     | '/employee/leaderboard'
     | '/employee/learnings'
@@ -654,7 +724,9 @@ export interface FileRouteTypes {
     | '/employee/performance'
     | '/employee/points'
     | '/employee/profile'
+    | '/employee/projects'
     | '/employee/rejected'
+    | '/employee/rewards'
     | '/employee/settings'
     | '/employee/statistics'
     | '/employee/support'
@@ -768,6 +840,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDepartmentsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/events': {
+      id: '/admin/events'
+      path: '/events'
+      fullPath: '/admin/events'
+      preLoaderRoute: typeof AdminEventsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/leaderboard': {
       id: '/admin/leaderboard'
       path: '/leaderboard'
@@ -803,6 +882,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProfileRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/project-workspace': {
+      id: '/admin/project-workspace'
+      path: '/project-workspace'
+      fullPath: '/admin/project-workspace'
+      preLoaderRoute: typeof AdminProjectWorkspaceRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/projects': {
       id: '/admin/projects'
       path: '/projects'
@@ -815,6 +901,13 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/admin/reports'
       preLoaderRoute: typeof AdminReportsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/rewards': {
+      id: '/admin/rewards'
+      path: '/rewards'
+      fullPath: '/admin/rewards'
+      preLoaderRoute: typeof AdminRewardsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/settings': {
@@ -850,6 +943,13 @@ declare module '@tanstack/react-router' {
       path: '/completed'
       fullPath: '/employee/completed'
       preLoaderRoute: typeof EmployeeCompletedRouteImport
+      parentRoute: typeof EmployeeRoute
+    }
+    '/employee/events': {
+      id: '/employee/events'
+      path: '/events'
+      fullPath: '/employee/events'
+      preLoaderRoute: typeof EmployeeEventsRouteImport
       parentRoute: typeof EmployeeRoute
     }
     '/employee/history': {
@@ -922,11 +1022,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmployeeProfileRouteImport
       parentRoute: typeof EmployeeRoute
     }
+    '/employee/projects': {
+      id: '/employee/projects'
+      path: '/projects'
+      fullPath: '/employee/projects'
+      preLoaderRoute: typeof EmployeeProjectsRouteImport
+      parentRoute: typeof EmployeeRoute
+    }
     '/employee/rejected': {
       id: '/employee/rejected'
       path: '/rejected'
       fullPath: '/employee/rejected'
       preLoaderRoute: typeof EmployeeRejectedRouteImport
+      parentRoute: typeof EmployeeRoute
+    }
+    '/employee/rewards': {
+      id: '/employee/rewards'
+      path: '/rewards'
+      fullPath: '/employee/rewards'
+      preLoaderRoute: typeof EmployeeRewardsRouteImport
       parentRoute: typeof EmployeeRoute
     }
     '/employee/settings': {
@@ -1119,13 +1233,16 @@ interface AdminRouteChildren {
   AdminActivityRoute: typeof AdminActivityRoute
   AdminAuditLogsRoute: typeof AdminAuditLogsRoute
   AdminDepartmentsRoute: typeof AdminDepartmentsRoute
+  AdminEventsRoute: typeof AdminEventsRoute
   AdminLeaderboardRoute: typeof AdminLeaderboardRoute
   AdminLearningsRoute: typeof AdminLearningsRoute
   AdminNoticesRoute: typeof AdminNoticesRoute
   AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminProfileRoute: typeof AdminProfileRoute
+  AdminProjectWorkspaceRoute: typeof AdminProjectWorkspaceRoute
   AdminProjectsRoute: typeof AdminProjectsRoute
   AdminReportsRoute: typeof AdminReportsRoute
+  AdminRewardsRoute: typeof AdminRewardsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSupportRoute: typeof AdminSupportRoute
   AdminTaskReviewsRoute: typeof AdminTaskReviewsRoute
@@ -1146,13 +1263,16 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminActivityRoute: AdminActivityRoute,
   AdminAuditLogsRoute: AdminAuditLogsRoute,
   AdminDepartmentsRoute: AdminDepartmentsRoute,
+  AdminEventsRoute: AdminEventsRoute,
   AdminLeaderboardRoute: AdminLeaderboardRoute,
   AdminLearningsRoute: AdminLearningsRoute,
   AdminNoticesRoute: AdminNoticesRoute,
   AdminNotificationsRoute: AdminNotificationsRoute,
   AdminProfileRoute: AdminProfileRoute,
+  AdminProjectWorkspaceRoute: AdminProjectWorkspaceRoute,
   AdminProjectsRoute: AdminProjectsRoute,
   AdminReportsRoute: AdminReportsRoute,
+  AdminRewardsRoute: AdminRewardsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSupportRoute: AdminSupportRoute,
   AdminTaskReviewsRoute: AdminTaskReviewsRoute,
@@ -1202,6 +1322,7 @@ const EmployeeTasksRouteWithChildren = EmployeeTasksRoute._addFileChildren(
 
 interface EmployeeRouteChildren {
   EmployeeCompletedRoute: typeof EmployeeCompletedRoute
+  EmployeeEventsRoute: typeof EmployeeEventsRoute
   EmployeeHistoryRoute: typeof EmployeeHistoryRoute
   EmployeeLeaderboardRoute: typeof EmployeeLeaderboardRoute
   EmployeeLearningsRoute: typeof EmployeeLearningsRoute
@@ -1212,7 +1333,9 @@ interface EmployeeRouteChildren {
   EmployeePerformanceRoute: typeof EmployeePerformanceRoute
   EmployeePointsRoute: typeof EmployeePointsRoute
   EmployeeProfileRoute: typeof EmployeeProfileRoute
+  EmployeeProjectsRoute: typeof EmployeeProjectsRoute
   EmployeeRejectedRoute: typeof EmployeeRejectedRoute
+  EmployeeRewardsRoute: typeof EmployeeRewardsRoute
   EmployeeSettingsRoute: typeof EmployeeSettingsRoute
   EmployeeStatisticsRoute: typeof EmployeeStatisticsRoute
   EmployeeSupportRoute: typeof EmployeeSupportRoute
@@ -1222,6 +1345,7 @@ interface EmployeeRouteChildren {
 
 const EmployeeRouteChildren: EmployeeRouteChildren = {
   EmployeeCompletedRoute: EmployeeCompletedRoute,
+  EmployeeEventsRoute: EmployeeEventsRoute,
   EmployeeHistoryRoute: EmployeeHistoryRoute,
   EmployeeLeaderboardRoute: EmployeeLeaderboardRoute,
   EmployeeLearningsRoute: EmployeeLearningsRoute,
@@ -1232,7 +1356,9 @@ const EmployeeRouteChildren: EmployeeRouteChildren = {
   EmployeePerformanceRoute: EmployeePerformanceRoute,
   EmployeePointsRoute: EmployeePointsRoute,
   EmployeeProfileRoute: EmployeeProfileRoute,
+  EmployeeProjectsRoute: EmployeeProjectsRoute,
   EmployeeRejectedRoute: EmployeeRejectedRoute,
+  EmployeeRewardsRoute: EmployeeRewardsRoute,
   EmployeeSettingsRoute: EmployeeSettingsRoute,
   EmployeeStatisticsRoute: EmployeeStatisticsRoute,
   EmployeeSupportRoute: EmployeeSupportRoute,
