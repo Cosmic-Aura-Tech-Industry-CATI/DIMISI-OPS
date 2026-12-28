@@ -2,11 +2,19 @@
  * Rewards service — backed by localStorage (`dimisi-rewards` and
  * `dimisi-reward-claims`) until a backend Rewards API is available.
  *
- * Structured so swapping to an HTTP API later only requires updating
- * this file while keeping hooks and UI components unchanged.
+ * Currency rule: 5 Points = 1 Coin (`POINTS_PER_COIN = 5`).
+ * Existing legacy localStorage entries containing `pointsCost` / `pointsSpent`
+ * are safely migrated in-memory when read.
  */
 
-import type { ClaimRewardInput, RewardClaim, RewardItem, RewardPayload } from "../types";
+import {
+  POINTS_PER_COIN,
+  coinsToPoints,
+  type ClaimRewardInput,
+  type RewardClaim,
+  type RewardItem,
+  type RewardPayload,
+} from "../types";
 
 export const REWARDS_STORAGE_KEY = "dimisi-rewards";
 export const REWARD_CLAIMS_STORAGE_KEY = "dimisi-reward-claims";
@@ -64,6 +72,84 @@ function writeJsonArray<T>(key: string, items: T[]): void {
   }
 }
 
+/** Migrate legacy RewardItem records that still store `pointsCost` instead of `coinCost`. */
+function normalizeReward(raw: unknown): RewardItem | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const id = typeof r.id === "string" ? r.id : "";
+  const title = typeof r.title === "string" ? r.title : "";
+  if (!id || !title) return null;
+
+  let coinCost = 0;
+  if (typeof r.coinCost === "number" && Number.isFinite(r.coinCost) && r.coinCost > 0) {
+    coinCost = Math.floor(r.coinCost);
+  } else if (
+    typeof r.pointsCost === "number" &&
+    Number.isFinite(r.pointsCost) &&
+    r.pointsCost > 0
+  ) {
+    coinCost = Math.max(1, Math.ceil(r.pointsCost / POINTS_PER_COIN));
+  }
+  if (coinCost <= 0) return null;
+
+  const creator =
+    r.createdBy && typeof r.createdBy === "object"
+      ? (r.createdBy as RewardItem["createdBy"])
+      : { name: "Admin" };
+
+  return {
+    id,
+    title,
+    description: typeof r.description === "string" ? r.description : undefined,
+    imageUrl: typeof r.imageUrl === "string" ? r.imageUrl : undefined,
+    link: typeof r.link === "string" ? r.link : undefined,
+    coinCost,
+    isActive: typeof r.isActive === "boolean" ? r.isActive : true,
+    createdBy: creator,
+    createdAt: typeof r.createdAt === "string" ? r.createdAt : new Date().toISOString(),
+    updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : undefined,
+  };
+}
+
+/** Migrate legacy RewardClaim records that only store `pointsSpent`. */
+function normalizeClaim(raw: unknown): RewardClaim | null {
+  if (!raw || typeof raw !== "object") return null;
+  const c = raw as Record<string, unknown>;
+  const id = typeof c.id === "string" ? c.id : "";
+  const rewardId = typeof c.rewardId === "string" ? c.rewardId : "";
+  if (!id || !rewardId) return null;
+
+  let coinsSpent = 0;
+  let pointsEquivalent = 0;
+
+  if (typeof c.coinsSpent === "number" && Number.isFinite(c.coinsSpent) && c.coinsSpent >= 0) {
+    coinsSpent = Math.floor(c.coinsSpent);
+    pointsEquivalent =
+      typeof c.pointsEquivalent === "number" && Number.isFinite(c.pointsEquivalent)
+        ? Math.max(0, Math.floor(c.pointsEquivalent))
+        : coinsToPoints(coinsSpent);
+  } else if (
+    typeof c.pointsSpent === "number" &&
+    Number.isFinite(c.pointsSpent) &&
+    c.pointsSpent > 0
+  ) {
+    pointsEquivalent = Math.floor(c.pointsSpent);
+    coinsSpent = Math.max(1, Math.ceil(pointsEquivalent / POINTS_PER_COIN));
+  }
+
+  return {
+    id,
+    rewardId,
+    rewardTitle: typeof c.rewardTitle === "string" ? c.rewardTitle : "Reward",
+    coinsSpent,
+    pointsEquivalent,
+    employeeId: typeof c.employeeId === "string" ? c.employeeId : "",
+    employeeName: typeof c.employeeName === "string" ? c.employeeName : "Employee",
+    status: "claimed",
+    claimedAt: typeof c.claimedAt === "string" ? c.claimedAt : new Date().toISOString(),
+  };
+}
+
 export function isValidHttpUrl(value?: string): boolean {
   if (!value) return false;
   const trimmed = value.trim();
@@ -102,16 +188,6 @@ export function formatFileSize(bytes: number): string {
   return `${(kb / 1024).toFixed(2)} MB`;
 }
 
-export function formatClaimDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 export function formatClaimDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -124,8 +200,16 @@ export function formatClaimDateTime(iso: string): string {
   });
 }
 
+export function formatCoins(coins: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(coins) ? coins : 0));
+  return `${safe.toLocaleString()} ${safe === 1 ? "Coin" : "Coins"}`;
+}
+
 export function getRewards(): RewardItem[] {
-  const items = readJsonArray<RewardItem>(REWARDS_STORAGE_KEY);
+  const raw = readJsonArray<unknown>(REWARDS_STORAGE_KEY);
+  const items = raw
+    .map(normalizeReward)
+    .filter((item): item is RewardItem => item !== null);
   return items.sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
@@ -136,9 +220,9 @@ export function getRewardById(id: string): RewardItem | null {
 }
 
 export function createReward(payload: RewardPayload): RewardItem {
-  const pointsCost = Math.floor(Number(payload.pointsCost));
-  if (!Number.isFinite(pointsCost) || pointsCost <= 0) {
-    throw new Error("Points cost must be a positive whole number.");
+  const coinCost = Math.floor(Number(payload.coinCost));
+  if (!Number.isFinite(coinCost) || coinCost <= 0) {
+    throw new Error("Coin cost must be a positive whole number.");
   }
 
   const now = new Date().toISOString();
@@ -148,7 +232,7 @@ export function createReward(payload: RewardPayload): RewardItem {
     description: payload.description?.trim() || undefined,
     imageUrl: payload.imageUrl?.trim() || undefined,
     link: payload.link?.trim() || undefined,
-    pointsCost,
+    coinCost,
     isActive: payload.isActive ?? true,
     createdBy: payload.createdBy ?? { name: "Admin" },
     createdAt: now,
@@ -166,9 +250,9 @@ export function updateReward(id: string, payload: RewardPayload): RewardItem {
     throw new Error("Reward not found.");
   }
 
-  const pointsCost = Math.floor(Number(payload.pointsCost));
-  if (!Number.isFinite(pointsCost) || pointsCost <= 0) {
-    throw new Error("Points cost must be a positive whole number.");
+  const coinCost = Math.floor(Number(payload.coinCost));
+  if (!Number.isFinite(coinCost) || coinCost <= 0) {
+    throw new Error("Coin cost must be a positive whole number.");
   }
 
   const prev = existing[index];
@@ -178,7 +262,7 @@ export function updateReward(id: string, payload: RewardPayload): RewardItem {
     description: payload.description?.trim() || undefined,
     imageUrl: payload.imageUrl?.trim() || undefined,
     link: payload.link?.trim() || undefined,
-    pointsCost,
+    coinCost,
     isActive: payload.isActive ?? prev.isActive,
     updatedAt: new Date().toISOString(),
   };
@@ -196,7 +280,10 @@ export function deleteReward(id: string): void {
 }
 
 export function getClaims(): RewardClaim[] {
-  const items = readJsonArray<RewardClaim>(REWARD_CLAIMS_STORAGE_KEY);
+  const raw = readJsonArray<unknown>(REWARD_CLAIMS_STORAGE_KEY);
+  const items = raw
+    .map(normalizeClaim)
+    .filter((item): item is RewardClaim => item !== null);
   return items.sort(
     (a, b) => new Date(b.claimedAt).getTime() - new Date(a.claimedAt).getTime(),
   );
@@ -210,7 +297,15 @@ export function getClaimsByEmployee(employeeId: string): RewardClaim[] {
 export function getSpentPointsByEmployee(employeeId: string): number {
   if (!employeeId) return 0;
   return getClaimsByEmployee(employeeId).reduce(
-    (sum, c) => sum + (Number.isFinite(c.pointsSpent) ? c.pointsSpent : 0),
+    (sum, c) => sum + (Number.isFinite(c.pointsEquivalent) ? c.pointsEquivalent : 0),
+    0,
+  );
+}
+
+export function getSpentCoinsByEmployee(employeeId: string): number {
+  if (!employeeId) return 0;
+  return getClaimsByEmployee(employeeId).reduce(
+    (sum, c) => sum + (Number.isFinite(c.coinsSpent) ? c.coinsSpent : 0),
     0,
   );
 }
@@ -219,13 +314,13 @@ export function claimReward({
   reward,
   employeeId,
   employeeName,
-  availablePoints,
+  availableCoins,
 }: ClaimRewardInput): RewardClaim {
   if (!employeeId) {
     throw new Error("Unable to identify the current employee.");
   }
-  if (!Number.isFinite(availablePoints) || availablePoints < reward.pointsCost) {
-    throw new Error("Insufficient points to claim this reward.");
+  if (!Number.isFinite(availableCoins) || availableCoins < reward.coinCost) {
+    throw new Error("Insufficient Coins to claim this reward.");
   }
 
   const existing = getClaims();
@@ -240,7 +335,8 @@ export function claimReward({
     id: generateId("clm"),
     rewardId: reward.id,
     rewardTitle: reward.title,
-    pointsSpent: reward.pointsCost,
+    coinsSpent: reward.coinCost,
+    pointsEquivalent: coinsToPoints(reward.coinCost),
     employeeId,
     employeeName: employeeName || "Employee",
     status: "claimed",
@@ -260,5 +356,6 @@ export const rewardsService = {
   getClaims,
   getClaimsByEmployee,
   getSpentPointsByEmployee,
+  getSpentCoinsByEmployee,
   claimReward,
 };

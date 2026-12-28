@@ -1,7 +1,6 @@
 /**
  * React Query hook wrapping the Rewards localStorage service.
- * Keeps views synchronized across the current tab (`dimisi-rewards-updated`)
- * and other browser tabs (`storage`).
+ * Converts real employee points to spendable Coins using 5 Points = 1 Coin.
  */
 
 import { useEffect, useMemo } from "react";
@@ -12,7 +11,14 @@ import {
   REWARD_CLAIMS_STORAGE_KEY,
   rewardsService,
 } from "../services/rewards.service";
-import type { ClaimRewardInput, RewardClaim, RewardItem, RewardPayload } from "../types";
+import {
+  POINTS_PER_COIN,
+  pointsToCoins,
+  type ClaimRewardInput,
+  type RewardClaim,
+  type RewardItem,
+  type RewardPayload,
+} from "../types";
 
 export const rewardQueryKeys = {
   all: ["rewards"] as const,
@@ -21,7 +27,7 @@ export const rewardQueryKeys = {
 };
 
 export interface UseRewardsOptions {
-  /** Current employee identifier for computing spent/available points. */
+  /** Current employee identifier for computing spent/available coins. */
   employeeId?: string;
   /** Canonical base points from Leaderboard / Employee Points SSoT. */
   basePoints?: number;
@@ -81,26 +87,48 @@ export function useRewards(options: UseRewardsOptions = {}) {
     [myClaims],
   );
 
-  const spentPoints = useMemo(
+  const spentCoins = useMemo(
     () =>
       myClaims.reduce(
-        (sum, c) => sum + (Number.isFinite(c.pointsSpent) ? c.pointsSpent : 0),
+        (sum, c) => sum + (Number.isFinite(c.coinsSpent) ? c.coinsSpent : 0),
         0,
       ),
     [myClaims],
   );
 
+  const spentPoints = useMemo(
+    () =>
+      myClaims.reduce(
+        (sum, c) =>
+          sum + (Number.isFinite(c.pointsEquivalent) ? c.pointsEquivalent : 0),
+        0,
+      ),
+    [myClaims],
+  );
+
+  const totalRedeemedCoins = useMemo(
+    () =>
+      claims.reduce(
+        (sum, c) => sum + (Number.isFinite(c.coinsSpent) ? c.coinsSpent : 0),
+        0,
+      ),
+    [claims],
+  );
+
   const totalRedeemedPoints = useMemo(
     () =>
       claims.reduce(
-        (sum, c) => sum + (Number.isFinite(c.pointsSpent) ? c.pointsSpent : 0),
+        (sum, c) =>
+          sum + (Number.isFinite(c.pointsEquivalent) ? c.pointsEquivalent : 0),
         0,
       ),
     [claims],
   );
 
   const normalizedBasePoints = Number.isFinite(basePoints) ? Math.max(0, basePoints) : 0;
-  const availablePoints = Math.max(0, normalizedBasePoints - spentPoints);
+  const remainingPoints = Math.max(0, normalizedBasePoints - spentPoints);
+  const availableCoins = pointsToCoins(remainingPoints);
+  const leftoverPoints = remainingPoints % POINTS_PER_COIN;
 
   const createReward = useMutation<RewardItem, Error, RewardPayload>({
     mutationFn: (payload) => Promise.resolve(rewardsService.createReward(payload)),
@@ -109,8 +137,13 @@ export function useRewards(options: UseRewardsOptions = {}) {
     },
   });
 
-  const updateReward = useMutation<RewardItem, Error, { id: string; payload: RewardPayload }>({
-    mutationFn: ({ id, payload }) => Promise.resolve(rewardsService.updateReward(id, payload)),
+  const updateReward = useMutation<
+    RewardItem,
+    Error,
+    { id: string; payload: RewardPayload }
+  >({
+    mutationFn: ({ id, payload }) =>
+      Promise.resolve(rewardsService.updateReward(id, payload)),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: rewardQueryKeys.all });
     },
@@ -138,8 +171,13 @@ export function useRewards(options: UseRewardsOptions = {}) {
     claims,
     myClaims,
     claimedRewardIds,
+    basePoints: normalizedBasePoints,
     spentPoints,
-    availablePoints,
+    spentCoins,
+    remainingPoints,
+    availableCoins,
+    leftoverPoints,
+    totalRedeemedCoins,
     totalRedeemedPoints,
     isLoading: rewardsQuery.isLoading || claimsQuery.isLoading,
     createReward,

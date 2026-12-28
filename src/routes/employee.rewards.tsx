@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, ExternalLink, Gift, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, CheckCircle2, Coins, ExternalLink, Gift, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
@@ -22,8 +22,10 @@ import { useLeaderboardQuery } from "@/features/leaderboard";
 import { useEmployeeProgressAnalyticsQuery } from "@/features/employee-dashboard";
 import {
   ClaimConfirmDialog,
+  POINTS_PER_COIN,
   RewardCard,
   formatClaimDateTime,
+  formatCoins,
   isValidHttpUrl,
   type RewardItem,
   useRewards,
@@ -81,7 +83,10 @@ function EmployeeRewardsPage() {
     myClaims,
     claimedRewardIds,
     spentPoints,
-    availablePoints,
+    spentCoins,
+    remainingPoints,
+    availableCoins,
+    leftoverPoints,
     isLoading,
     claimReward,
   } = useRewards({ employeeId: employeeKey, basePoints });
@@ -127,7 +132,7 @@ function EmployeeRewardsPage() {
         reward,
         employeeId: employeeKey,
         employeeName,
-        availablePoints,
+        availableCoins,
       });
       toast.success(`Claimed "${reward.title}"!`);
       setConfirmingReward(null);
@@ -141,21 +146,17 @@ function EmployeeRewardsPage() {
       <PageHeader
         icon={Gift}
         title="Rewards"
-        subtitle="Redeem your earned points for company rewards and perks."
+        subtitle={`Convert your earned points into Coins (${POINTS_PER_COIN} pts = 1 Coin) and redeem perks.`}
       />
 
       {/* Summary stats */}
       <section className="grid gap-4 sm:grid-cols-3" aria-label="My rewards summary">
         <StatCard
-          label="Available Points"
-          value={availablePoints.toLocaleString()}
-          icon={Sparkles}
+          label="Available Coins"
+          value={availableCoins.toLocaleString()}
+          icon={Coins}
           accent="primary"
-          hint={
-            spentPoints > 0
-              ? `${basePoints.toLocaleString()} total − ${spentPoints.toLocaleString()} spent`
-              : "From leaderboard balance"
-          }
+          hint={`${remainingPoints.toLocaleString()} pts • ${POINTS_PER_COIN} pts = 1 Coin`}
         />
         <StatCard
           label="Rewards Claimed"
@@ -164,12 +165,36 @@ function EmployeeRewardsPage() {
           accent="success"
         />
         <StatCard
-          label="Points Spent"
-          value={spentPoints.toLocaleString()}
+          label="Coins Spent"
+          value={spentCoins.toLocaleString()}
           icon={Gift}
           accent="warning"
+          hint={`${spentPoints.toLocaleString()} pts equivalent`}
         />
       </section>
+
+      {/* Conversion banner */}
+      <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-primary/25 px-4 py-3 text-xs">
+        <div className="flex items-center gap-2 font-medium text-foreground">
+          <span className="grid h-6 w-6 place-items-center rounded-[2px] border border-primary/35 bg-primary/15 text-[var(--primary-ink)]">
+            <Coins className="h-3.5 w-3.5" aria-hidden />
+          </span>
+          <span>{POINTS_PER_COIN} Points = 1 Coin</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 text-foreground">
+            <span>{remainingPoints.toLocaleString()} pts</span>
+            <ArrowRight className="h-3 w-3 text-[var(--primary-ink)]" aria-hidden />
+            <span className="font-semibold text-[var(--primary-ink)]">
+              {formatCoins(availableCoins)}
+            </span>
+          </span>
+          <span>
+            {leftoverPoints} pt{leftoverPoints === 1 ? "" : "s"} toward next coin
+          </span>
+        </div>
+      </div>
 
       <Tabs
         value={tab}
@@ -253,7 +278,7 @@ function EmployeeRewardsPage() {
                   key={reward.id}
                   reward={reward}
                   mode="employee"
-                  availablePoints={availablePoints}
+                  availableCoins={availableCoins}
                   isClaimed={claimedRewardIds.has(reward.id)}
                   onClaim={setConfirmingReward}
                 />
@@ -301,7 +326,7 @@ function EmployeeRewardsPage() {
                     <TableRow className="border-border/60 hover:bg-transparent">
                       <TableHead>Reward</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Points Spent</TableHead>
+                      <TableHead className="text-right">Coins Spent</TableHead>
                       <TableHead className="text-right">Claimed On</TableHead>
                       <TableHead className="text-right">Link</TableHead>
                     </TableRow>
@@ -322,8 +347,13 @@ function EmployeeRewardsPage() {
                               Claimed
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right font-semibold tabular-nums text-[var(--primary-ink)]">
-                            {claim.pointsSpent.toLocaleString()} pts
+                          <TableCell className="text-right">
+                            <div className="font-semibold tabular-nums text-[var(--primary-ink)]">
+                              {formatCoins(claim.coinsSpent)}
+                            </div>
+                            <div className="text-[11px] tabular-nums text-muted-foreground">
+                              {claim.pointsEquivalent.toLocaleString()} pts
+                            </div>
                           </TableCell>
                           <TableCell className="text-right text-xs text-muted-foreground">
                             {formatClaimDateTime(claim.claimedAt)}
@@ -363,7 +393,7 @@ function EmployeeRewardsPage() {
       {/* Claim confirmation dialog */}
       <ClaimConfirmDialog
         reward={confirmingReward}
-        availablePoints={availablePoints}
+        availableCoins={availableCoins}
         open={Boolean(confirmingReward)}
         onOpenChange={(open) => {
           if (!open) setConfirmingReward(null);

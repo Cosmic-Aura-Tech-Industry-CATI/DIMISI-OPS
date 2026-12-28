@@ -1,3 +1,11 @@
+export const POINTS_PER_COIN = 5;
+
+export const pointsToCoins = (points: number): number =>
+  Math.floor(Math.max(0, Number.isFinite(points) ? points : 0) / POINTS_PER_COIN);
+
+export const coinsToPoints = (coins: number): number =>
+  Math.max(0, Number.isFinite(coins) ? coins : 0) * POINTS_PER_COIN;
+
 export interface RewardCreator {
   id?: string;
   name: string;
@@ -10,7 +18,7 @@ export interface RewardItem {
   description?: string;
   imageUrl?: string;
   link?: string;
-  pointsCost: number;
+  coinCost: number;
   isActive: boolean;
   createdBy: RewardCreator;
   createdAt: string;
@@ -21,7 +29,8 @@ export interface RewardClaim {
   id: string;
   rewardId: string;
   rewardTitle: string;
-  pointsSpent: number;
+  coinsSpent: number;
+  pointsEquivalent: number;
   employeeId: string;
   employeeName: string;
   status: "claimed";
@@ -33,7 +42,7 @@ export interface RewardPayload {
   description?: string;
   imageUrl?: string;
   link?: string;
-  pointsCost: number;
+  coinCost: number;
   isActive?: boolean;
   createdBy?: RewardCreator;
 }
@@ -42,5 +51,5 @@ export interface ClaimRewardInput {
   reward: RewardItem;
   employeeId: string;
   employeeName: string;
-  availablePoints: number;
+  availableCoins: number;
 }

@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { AlertCircle, Gift, Image as ImageIcon, Link2, Loader2, Trash2, Upload } from "lucide-react";
+import {
+  AlertCircle,
+  Coins,
+  Gift,
+  Image as ImageIcon,
+  Link2,
+  Loader2,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,7 +28,7 @@ import {
   isValidImageSrc,
   validateRewardImageFile,
 } from "../services/rewards.service";
-import type { RewardItem, RewardPayload } from "../types";
+import { POINTS_PER_COIN, coinsToPoints, type RewardItem, type RewardPayload } from "../types";
 
 export interface RewardFormDialogProps {
   open: boolean;
@@ -31,7 +40,7 @@ export interface RewardFormDialogProps {
 
 interface FormErrors {
   title?: string;
-  pointsCost?: string;
+  coinCost?: string;
   imageUrl?: string;
   link?: string;
   form?: string;
@@ -60,7 +69,7 @@ export function RewardFormDialog({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [title, setTitle] = useState("");
-  const [pointsCost, setPointsCost] = useState("");
+  const [coinCost, setCoinCost] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
@@ -71,7 +80,7 @@ export function RewardFormDialog({
     if (!open) return;
     if (initialReward) {
       setTitle(initialReward.title);
-      setPointsCost(String(initialReward.pointsCost));
+      setCoinCost(String(initialReward.coinCost));
       setDescription(initialReward.description ?? "");
       setImageUrl(initialReward.imageUrl ?? "");
       setUploadedFileName(
@@ -80,7 +89,7 @@ export function RewardFormDialog({
       setLink(initialReward.link ?? "");
     } else {
       setTitle("");
-      setPointsCost("");
+      setCoinCost("");
       setDescription("");
       setImageUrl("");
       setUploadedFileName(null);
@@ -123,9 +132,9 @@ export function RewardFormDialog({
     const next: FormErrors = {};
     if (!title.trim()) next.title = "Title is required.";
 
-    const parsedCost = Number(pointsCost);
-    if (!pointsCost.trim() || !Number.isInteger(parsedCost) || parsedCost <= 0) {
-      next.pointsCost = "Enter a positive whole number of points.";
+    const parsedCost = Number(coinCost);
+    if (!coinCost.trim() || !Number.isInteger(parsedCost) || parsedCost <= 0) {
+      next.coinCost = "Enter a positive whole number of Coins.";
     }
 
     if (imageUrl.trim() && !isValidImageSrc(imageUrl)) {
@@ -150,7 +159,7 @@ export function RewardFormDialog({
     try {
       await onSubmit({
         title: title.trim(),
-        pointsCost: Number(pointsCost),
+        coinCost: Number(coinCost),
         description: description.trim() || undefined,
         imageUrl: imageUrl.trim() || undefined,
         link: link.trim() || undefined,
@@ -163,6 +172,10 @@ export function RewardFormDialog({
     }
   };
 
+  const parsedCoinPreview =
+    coinCost.trim() && Number.isInteger(Number(coinCost)) && Number(coinCost) > 0
+      ? Number(coinCost)
+      : 0;
   const showPreview = isValidImageSrc(imageUrl);
 
   return (
@@ -175,8 +188,8 @@ export function RewardFormDialog({
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? "Update the reward details, image, link, or points cost."
-              : "Create a redeemable reward that employees can claim with their points."}
+              ? "Update the reward details, image, link, or Coin cost."
+              : "Create a redeemable reward priced in Coins (5 pts = 1 Coin)."}
           </DialogDescription>
         </DialogHeader>
 
@@ -210,27 +223,31 @@ export function RewardFormDialog({
             {errors.title && <p className="text-xs text-destructive">{errors.title}</p>}
           </div>
 
-          {/* Points Cost */}
+          {/* Coin Cost */}
           <div className="space-y-1.5">
-            <Label htmlFor="reward-points">
-              Points Cost <span className="text-destructive">*</span>
+            <Label htmlFor="reward-coins" className="flex items-center gap-1.5">
+              <Coins className="h-3.5 w-3.5 text-[var(--primary-ink)]" />
+              Coin Cost <span className="text-destructive">*</span>
             </Label>
             <Input
-              id="reward-points"
+              id="reward-coins"
               type="number"
               min={1}
               step={1}
               inputMode="numeric"
-              value={pointsCost}
+              value={coinCost}
               onChange={(e) => {
-                setPointsCost(e.target.value);
-                if (errors.pointsCost) setErrors((prev) => ({ ...prev, pointsCost: undefined }));
+                setCoinCost(e.target.value);
+                if (errors.coinCost) setErrors((prev) => ({ ...prev, coinCost: undefined }));
               }}
-              placeholder="e.g., 50"
+              placeholder="e.g., 10"
               className="rounded-[3px] tabular-nums"
             />
-            {errors.pointsCost && (
-              <p className="text-xs text-destructive">{errors.pointsCost}</p>
+            <p className="text-[11px] text-muted-foreground tabular-nums">
+              = {coinsToPoints(parsedCoinPreview)} pts ({POINTS_PER_COIN} pts = 1 Coin)
+            </p>
+            {errors.coinCost && (
+              <p className="text-xs text-destructive">{errors.coinCost}</p>
             )}
           </div>
 

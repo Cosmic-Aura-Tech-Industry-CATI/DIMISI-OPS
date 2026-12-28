@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Gift, History, Plus, Search, Sparkles, X } from "lucide-react";
+import { Coins, Gift, History, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
@@ -28,9 +28,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/lib/auth";
 import {
+  POINTS_PER_COIN,
   RewardCard,
   RewardFormDialog,
   formatClaimDateTime,
+  formatCoins,
   type RewardItem,
   type RewardPayload,
   useRewards,
@@ -45,6 +47,7 @@ function AdminRewardsPage() {
   const {
     rewards,
     claims,
+    totalRedeemedCoins,
     totalRedeemedPoints,
     isLoading,
     createReward,
@@ -124,7 +127,7 @@ function AdminRewardsPage() {
       <PageHeader
         icon={Gift}
         title="Rewards"
-        subtitle="Manage redeemable rewards and review employee redemptions."
+        subtitle={`Manage redeemable rewards priced in Coins (${POINTS_PER_COIN} pts = 1 Coin) and review redemptions.`}
         actions={
           <Button onClick={handleOpenCreate} className="gap-1.5 rounded-[3px]">
             <Plus className="h-4 w-4" />
@@ -148,10 +151,11 @@ function AdminRewardsPage() {
           accent="info"
         />
         <StatCard
-          label="Points Redeemed"
-          value={totalRedeemedPoints.toLocaleString()}
-          icon={Sparkles}
+          label="Coins Redeemed"
+          value={totalRedeemedCoins.toLocaleString()}
+          icon={Coins}
           accent="warning"
+          hint={`= ${totalRedeemedPoints.toLocaleString()} pts`}
         />
       </section>
 
@@ -213,7 +217,7 @@ function AdminRewardsPage() {
               description={
                 search.trim()
                   ? "Try a different keyword or clear the search filter."
-                  : "Add your first reward so employees can redeem their earned points."
+                  : "Add your first reward so employees can redeem their Coins."
               }
               action={
                 search.trim() ? (
@@ -281,7 +285,7 @@ function AdminRewardsPage() {
                     <TableRow className="border-border/60 hover:bg-transparent">
                       <TableHead>Employee</TableHead>
                       <TableHead>Reward</TableHead>
-                      <TableHead className="text-right">Points Spent</TableHead>
+                      <TableHead className="text-right">Coins Spent</TableHead>
                       <TableHead className="text-right">Date</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -301,8 +305,13 @@ function AdminRewardsPage() {
                         <TableCell className="font-medium text-foreground">
                           {claim.rewardTitle}
                         </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums text-[var(--primary-ink)]">
-                          {claim.pointsSpent.toLocaleString()} pts
+                        <TableCell className="text-right">
+                          <div className="font-semibold tabular-nums text-[var(--primary-ink)]">
+                            {formatCoins(claim.coinsSpent)}
+                          </div>
+                          <div className="text-[11px] tabular-nums text-muted-foreground">
+                            {claim.pointsEquivalent.toLocaleString()} pts
+                          </div>
                         </TableCell>
                         <TableCell className="text-right text-xs text-muted-foreground">
                           {formatClaimDateTime(claim.claimedAt)}

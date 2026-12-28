@@ -1,4 +1,4 @@
-import { Gift, Loader2, Sparkles } from "lucide-react";
+import { Coins, Gift, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,11 +8,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { RewardItem } from "../types";
+import { formatCoins } from "../services/rewards.service";
+import { coinsToPoints, type RewardItem } from "../types";
 
 export interface ClaimConfirmDialogProps {
   reward: RewardItem | null;
-  availablePoints: number;
+  availableCoins: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isSubmitting?: boolean;
@@ -21,7 +22,7 @@ export interface ClaimConfirmDialogProps {
 
 export function ClaimConfirmDialog({
   reward,
-  availablePoints,
+  availableCoins,
   open,
   onOpenChange,
   isSubmitting = false,
@@ -29,8 +30,9 @@ export function ClaimConfirmDialog({
 }: ClaimConfirmDialogProps) {
   if (!reward) return null;
 
-  const remaining = availablePoints - reward.pointsCost;
+  const remaining = availableCoins - reward.coinCost;
   const canAfford = remaining >= 0;
+  const ptsEquivalent = coinsToPoints(reward.coinCost);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -43,26 +45,30 @@ export function ClaimConfirmDialog({
           <DialogDescription>
             Confirm that you want to redeem{" "}
             <span className="font-medium text-foreground">{reward.title}</span> using your
-            available points.
+            available Coins.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2.5 rounded-[3px] border border-border/70 bg-secondary/40 p-4 text-sm">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">Current Available Points</span>
+            <span className="text-muted-foreground">Current Balance</span>
             <span className="font-semibold tabular-nums text-foreground">
-              {availablePoints.toLocaleString()} pts
+              {formatCoins(availableCoins)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-muted-foreground">Reward Cost</span>
             <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-[var(--primary-ink)]">
-              <Sparkles className="h-3.5 w-3.5" />-{reward.pointsCost.toLocaleString()} pts
+              <Coins className="h-3.5 w-3.5" />
+              {formatCoins(reward.coinCost)}{" "}
+              <span className="font-normal text-muted-foreground">
+                ({ptsEquivalent} pts)
+              </span>
             </span>
           </div>
           <div className="border-t border-border/60 pt-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-foreground">Remaining Balance</span>
+              <span className="font-medium text-foreground">Remaining Balance After Claim</span>
               <span
                 className={
                   canAfford
@@ -70,7 +76,7 @@ export function ClaimConfirmDialog({
                     : "font-bold tabular-nums text-destructive"
                 }
               >
-                {remaining.toLocaleString()} pts
+                {remaining >= 0 ? formatCoins(remaining) : `${remaining} Coins`}
               </span>
             </div>
           </div>
@@ -95,7 +101,7 @@ export function ClaimConfirmDialog({
             {isSubmitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Gift className="h-4 w-4" />
+              <Coins className="h-4 w-4" />
             )}
             Confirm Claim
           </Button>

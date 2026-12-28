@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { CheckCircle2, ExternalLink, Gift, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle2, Coins, ExternalLink, Gift, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { isValidHttpUrl, isValidImageSrc } from "../services/rewards.service";
-import type { RewardItem } from "../types";
+import { formatCoins, isValidHttpUrl, isValidImageSrc } from "../services/rewards.service";
+import { coinsToPoints, type RewardItem } from "../types";
 
 export interface RewardCardProps {
   reward: RewardItem;
   mode?: "admin" | "employee";
-  availablePoints?: number;
+  availableCoins?: number;
   isClaimed?: boolean;
   onEdit?: (reward: RewardItem) => void;
   onDelete?: (reward: RewardItem) => void;
@@ -19,7 +19,7 @@ export interface RewardCardProps {
 export function RewardCard({
   reward,
   mode = "employee",
-  availablePoints = 0,
+  availableCoins = 0,
   isClaimed = false,
   onEdit,
   onDelete,
@@ -29,7 +29,8 @@ export function RewardCard({
 
   const hasImage = !imageError && isValidImageSrc(reward.imageUrl);
   const hasLink = isValidHttpUrl(reward.link);
-  const canAfford = availablePoints >= reward.pointsCost;
+  const canAfford = availableCoins >= reward.coinCost;
+  const ptsEquivalent = coinsToPoints(reward.coinCost);
 
   return (
     <article
@@ -49,7 +50,7 @@ export function RewardCard({
           />
         ) : (
           <div
-            className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1C100B] via-[#2b1810] to-[#050505] dark:from-[#1C100B] dark:via-[#2b1810] dark:to-[#050505]"
+            className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1C100B] via-[#2b1810] to-[#050505]"
             aria-hidden
           >
             <div className="grid h-14 w-14 place-items-center rounded-[4px] border border-primary/35 bg-primary/15 text-[var(--primary-ink)]">
@@ -58,13 +59,14 @@ export function RewardCard({
           </div>
         )}
 
-        {/* Points Cost badge */}
+        {/* Coin Cost badge */}
         <Badge
           variant="outline"
-          className="absolute right-2.5 top-2.5 gap-1 rounded-[2px] border-[#E8BC94]/40 bg-black/75 px-2.5 py-1 text-xs font-semibold tabular-nums text-[#E8BC94] backdrop-blur-md"
+          className="absolute right-2.5 top-2.5 gap-1.5 rounded-[2px] border-[#E8BC94]/40 bg-black/75 px-2.5 py-1 text-xs font-semibold tabular-nums text-[#E8BC94] backdrop-blur-md"
         >
-          <Sparkles className="h-3 w-3" />
-          {reward.pointsCost.toLocaleString()} pts
+          <Coins className="h-3.5 w-3.5" />
+          <span>{formatCoins(reward.coinCost)}</span>
+          <span className="font-normal text-[#E8BC94]/75">({ptsEquivalent} pts)</span>
         </Badge>
 
         {isClaimed && mode === "employee" && (
@@ -155,8 +157,8 @@ export function RewardCard({
               onClick={() => onClaim?.(reward)}
               className="h-8 gap-1.5 rounded-[3px] px-3 text-xs"
             >
-              <Gift className="h-3.5 w-3.5" />
-              {canAfford ? "Claim Reward" : "Insufficient points"}
+              <Coins className="h-3.5 w-3.5" />
+              {canAfford ? "Claim Reward" : "Insufficient Coins"}
             </Button>
           )}
         </div>
