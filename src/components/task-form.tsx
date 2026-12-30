@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Archive,
-  CalendarDays,
   Check,
   ExternalLink,
   FileUp,
@@ -17,7 +16,6 @@ import {
   Save,
   Target,
   Timer,
-  Trophy,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -101,7 +99,7 @@ export function emptyTaskValues(): TaskFormValues {
     category: "Engineering",
     priority: "medium",
     assigneeId: "",
-    points: 50,
+    points: 0,
     dueDate: "",
     notes: "",
     attachments: [],
@@ -213,9 +211,6 @@ export function TaskForm({
   onSubmit: (values: TaskFormValues) => void;
 }) {
   const [form, setForm] = useState<TaskFormValues>(initial);
-  const [pointsInput, setPointsInput] = useState<string>(
-    initial.points !== undefined && initial.points !== null ? String(initial.points) : "50",
-  );
   const [replacingAttachmentId, setReplacingAttachmentId] = useState<string | null>(null);
   const replaceFileInputRef = useRef<HTMLInputElement>(null);
   const cancelledAttachmentIdsRef = useRef<Set<string>>(new Set());
@@ -355,14 +350,6 @@ export function TaskForm({
 
   const set = <K extends keyof TaskFormValues>(k: K, v: TaskFormValues[K]) =>
     setForm({ ...form, [k]: v });
-
-  const handlePointsChange = (raw: string) => {
-    // Allow empty string or numbers only
-    if (raw !== "" && !/^\d+$/.test(raw)) return;
-    setPointsInput(raw);
-    const parsed = raw === "" ? 0 : parseInt(raw, 10);
-    setForm((prev) => ({ ...prev, points: parsed }));
-  };
 
   const uploadSingleFile = async (item: TaskAttachment) => {
     const itemId = item.id;
@@ -637,9 +624,6 @@ export function TaskForm({
     const errs: Record<string, string> = {};
     if (!form.title.trim()) errs.title = "Title is required";
     if (!form.description.trim()) errs.description = "Add a short description";
-    if (!form.dueDate) errs.dueDate = "Pick a deadline";
-    const numericPoints = pointsInput.trim() === "" ? 0 : Number(pointsInput);
-    if (numericPoints <= 0 || isNaN(numericPoints)) errs.points = "Points must be greater than 0";
     if (form.taskType === "project" && !form.projectId) errs.projectId = "Pick a project";
     if (form.taskType === "direct" && !form.assigneeId) errs.assigneeId = "Pick an employee";
     setErrors(errs);
@@ -658,7 +642,7 @@ export function TaskForm({
       return;
     }
 
-    onSubmit({ ...form, points: numericPoints });
+    onSubmit(form);
   };
 
   return (
@@ -1168,35 +1152,7 @@ export function TaskForm({
           </div>
         </Field>
 
-        <Field label="Reward points">
-          <div className="relative">
-            <Trophy className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-warning" />
-            <Input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              placeholder="e.g. 50"
-              value={pointsInput}
-              onChange={(e) => handlePointsChange(e.target.value)}
-              className="h-11 pl-9"
-            />
-          </div>
-          {errors.points && <p className="text-xs text-destructive">{errors.points}</p>}
-        </Field>
-
-        <Field label="Deadline" error={errors.dueDate}>
-          <div className="relative">
-            <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              type="date"
-              value={form.dueDate}
-              onChange={(e) => set("dueDate", e.target.value)}
-              className="h-11 pl-9"
-            />
-          </div>
-        </Field>
-
-        <div className="rounded-xl border border-border/60 bg-card/40 p-4 text-xs text-muted-foreground">
+        <div className="rounded-[4px] border border-border/60 bg-card/40 p-4 text-xs text-muted-foreground">
           <p className="font-medium text-foreground">Preview</p>
           <p className="mt-1">{form.title || "Untitled task"}</p>
           <p className="mt-0.5">
@@ -1206,7 +1162,7 @@ export function TaskForm({
                 ? `Open to all · ${selectedProject?.name ?? "No project"}`
                 : "Open to all employees"}
             {" · "}
-            {form.priority} priority · {form.points} pts
+            {form.priority} priority
           </p>
         </div>
 

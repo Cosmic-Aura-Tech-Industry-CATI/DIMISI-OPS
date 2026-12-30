@@ -39,7 +39,7 @@ function NewTaskPage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Back to tasks
         </Link>
       </div>
-      <PageHeader title="Create task" subtitle="Pick a category, set a reward, and ship it." />
+      <PageHeader title="Create task" subtitle="Pick a category, configure details, and ship it." />
       <TaskForm
         initial={emptyTaskValues()}
         submitLabel="Create task"
