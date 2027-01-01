@@ -1,6 +1,6 @@
 import { MetricValue, localizedNumber } from "@/components/metric-value";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
   Mail,
   Building2,
@@ -16,7 +16,10 @@ import {
   Loader2,
   Shield,
   Layers,
+  ImagePlus,
 } from "lucide-react";
+import { toast } from "sonner";
+import { useProfileBanner } from "@/lib/profile-banner";
 import {
   AreaChart,
   Area,
@@ -223,6 +226,21 @@ function ProfilePage() {
   const { user, loading: isAuthLoading } = useAuth();
   const editable = useEditableProfile();
   const [editOpen, setEditOpen] = useState<boolean>(false);
+  const bannerInputRef = useRef<HTMLInputElement | null>(null);
+  const bannerKey = user?.empId || user?.id || user?._id || user?.email || "";
+  const { banner, uploadBanner, clearBanner } = useProfileBanner(bannerKey);
+
+  const handleBannerSelect = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!file) return;
+    try {
+      await uploadBanner(file);
+      toast.success("Profile banner uploaded.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to upload banner.");
+    }
+  };
 
   // Queries with real database fetching
   const { data: departmentsData = [], isLoading: isDeptsLoading } = useDepartmentsQuery();
@@ -557,8 +575,35 @@ function ProfilePage() {
       {/* Hero Header */}
       <div className="glass overflow-hidden rounded-2xl">
         <div className="relative h-28 border-b border-border/60 bg-gradient-to-r from-primary/15 via-card to-card sm:h-32">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_120%,rgb(var(--glow-rgb)/0.18),transparent_65%)]" />
-          <div className="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] [background-size:32px_32px]" />
+          {banner ? (
+            <img
+              src={banner}
+              alt="Profile banner"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <>
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_120%,rgb(var(--glow-rgb)/0.18),transparent_65%)]" />
+              <div className="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] [background-size:32px_32px]" />
+              <input
+                ref={bannerInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={handleBannerSelect}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => bannerInputRef.current?.click()}
+                className="absolute right-4 top-4 gap-1.5 rounded-[3px] border-[var(--glass-border)] bg-[var(--glass-bg)] text-xs backdrop-blur-xl hover:border-[var(--glass-border-hover)] hover:text-[var(--primary-ink)]"
+              >
+                <ImagePlus className="h-3.5 w-3.5 text-[var(--primary-ink)]" />
+                Upload Banner
+              </Button>
+            </>
+          )}
         </div>
         <div className="-mt-12 flex flex-col gap-5 p-5 sm:-mt-14 sm:flex-row sm:items-end sm:gap-6 sm:p-6">
           <UserAvatar
@@ -1005,6 +1050,11 @@ function ProfilePage() {
         onOpenChange={setEditOpen}
         initials={e.avatar}
         currentPhone={e.phone}
+        banner={banner}
+        onBannerUpload={async (file) => {
+          await uploadBanner(file);
+        }}
+        onBannerRemove={clearBanner}
         readOnly={[
           { label: "Full name", value: e.name },
           { label: "Employee ID", value: e.code },

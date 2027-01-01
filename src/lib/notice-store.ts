@@ -1,3 +1,13 @@
+import {
+  AlertTriangle,
+  CalendarDays,
+  CalendarHeart,
+  FileText,
+  Megaphone,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { useNoticesQuery } from "@/features/notices/hooks/use-notices-api";
 import type {
   Notice,
@@ -16,15 +26,15 @@ export interface NoticeAttachment {
   url?: string;
 }
 
-export const noticeTypeMeta: Record<NoticeType, { label: string; icon: string }> = {
-  announcement: { label: "Announcement", icon: "📢" },
-  important: { label: "Important", icon: "⚠" },
-  meeting: { label: "Meeting", icon: "👥" },
-  holiday: { label: "Holiday", icon: "🎉" },
-  maintenance: { label: "Maintenance", icon: "🛠" },
-  policy: { label: "Policy Update", icon: "📄" },
-  policy_update: { label: "Policy Update", icon: "📄" },
-  event: { label: "Event", icon: "📅" },
+export const noticeTypeMeta: Record<NoticeType, { label: string; icon: LucideIcon }> = {
+  announcement: { label: "Announcement", icon: Megaphone },
+  important: { label: "Important", icon: AlertTriangle },
+  meeting: { label: "Meeting", icon: Users },
+  holiday: { label: "Holiday", icon: CalendarHeart },
+  maintenance: { label: "Maintenance", icon: Wrench },
+  policy: { label: "Policy Update", icon: FileText },
+  policy_update: { label: "Policy Update", icon: FileText },
+  event: { label: "Event", icon: CalendarDays },
 };
 
 export const noticeTypes: NoticeType[] = [

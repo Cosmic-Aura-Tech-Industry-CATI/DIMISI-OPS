@@ -1,3 +1,4 @@
+import { Megaphone } from "lucide-react";
 import {
   noticePriorityMeta,
   noticeStatus,
@@ -15,10 +16,11 @@ const statusStyles: Record<NoticeStatus, string> = {
 };
 
 export function NoticeTypeBadge({ notice }: { notice: Notice }) {
-  const meta = noticeTypeMeta[notice.type] || { label: notice.type || "Notice", icon: "📢" };
+  const meta = noticeTypeMeta[notice.type] || { label: notice.type || "Notice", icon: Megaphone };
+  const Icon = meta.icon;
   return (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
-      <span aria-hidden>{meta.icon}</span>
+    <span className="inline-flex items-center gap-1 rounded-[2px] bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-[var(--primary-ink)]">
+      <Icon className="h-3 w-3 shrink-0" aria-hidden />
       {meta.label}
     </span>
   );

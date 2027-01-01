@@ -26,7 +26,7 @@ export function DashboardShell({ role, children }: { role: Role; children: React
   }, []);
 
   return (
-    <SidebarProvider className="workspace">
+    <SidebarProvider defaultOpen={false} className="workspace">
       <div className="workspace-background" aria-hidden="true" />
       <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} role={role} />
       <a

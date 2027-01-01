@@ -104,7 +104,7 @@ const employeeNav = {
 export function AppSidebar({ role }: { role: Role }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user, logout } = useAuth();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { isMobile, setOpen, setOpenMobile } = useSidebar();
   const { canPromptNative, promptInstall } = usePwaInstall();
 
   // On mobile the sidebar is a drawer: close it as soon as a nav item is picked.
@@ -139,7 +139,16 @@ export function AppSidebar({ role }: { role: Role }) {
         ];
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-sidebar-border/60">
+    <Sidebar
+      collapsible="icon"
+      className="border-r border-sidebar-border/60"
+      onMouseEnter={() => {
+        if (!isMobile) setOpen(true);
+      }}
+      onMouseLeave={() => {
+        if (!isMobile) setOpen(false);
+      }}
+    >
       <SidebarHeader className="border-b border-sidebar-border/60">
         <Link
           to={role === "admin" ? "/admin" : "/employee"}
@@ -189,7 +198,7 @@ export function AppSidebar({ role }: { role: Role }) {
                           <span
                             aria-hidden
                             className={cn(
-                              "absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 bg-primary transition-opacity",
+                              "absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 bg-primary transition-opacity group-data-[collapsible=icon]:hidden",
                               active ? "opacity-100" : "opacity-0 group-hover/nav:opacity-40",
                             )}
                           />
@@ -202,7 +211,9 @@ export function AppSidebar({ role }: { role: Role }) {
                             )}
                           />
 
-                          <span className="truncate">{item.title}</span>
+                          <span className="truncate transition-transform duration-150 group-hover/nav:translate-x-0.5 motion-reduce:transition-none">
+                            {item.title}
+                          </span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>

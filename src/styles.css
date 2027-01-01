@@ -435,6 +435,10 @@
   -webkit-backdrop-filter: blur(12px);
   border-radius: 3px;
   box-shadow: var(--glass-highlight);
+  transition: border-color 0.2s var(--ease-out-expo);
+}
+.site-theme-switch:hover > span {
+  border-color: var(--glass-border-hover);
 }
 .site-theme-switch svg {
   box-sizing: content-box;
@@ -447,4 +451,23 @@
   background: var(--gradient-button);
   color: var(--primary-foreground);
   border-radius: 2px;
+}
+
+/* Scoped to AnimatedThemeToggler — only active during a theme toggle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-magicui-theme-vt="active"]::view-transition-group(root) {
+    animation-duration: var(--magicui-theme-toggle-vt-duration);
+}
+
+html[data-magicui-theme-vt="active"]::view-transition-new(root) {
+    clip-path: var(--magicui-theme-vt-clip-from);
+}
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
 }

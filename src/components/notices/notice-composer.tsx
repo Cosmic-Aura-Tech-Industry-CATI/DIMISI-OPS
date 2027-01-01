@@ -139,11 +139,18 @@ export function NoticeComposer() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {noticeTypes.map((t) => (
-                <SelectItem key={t} value={t}>
-                  {noticeTypeMeta[t]?.icon} {noticeTypeMeta[t]?.label}
-                </SelectItem>
-              ))}
+              {noticeTypes.map((t) => {
+                const meta = noticeTypeMeta[t];
+                const Icon = meta?.icon;
+                return (
+                  <SelectItem key={t} value={t}>
+                    <span className="inline-flex items-center gap-2">
+                      {Icon && <Icon className="h-3.5 w-3.5 text-[var(--primary-ink)]" aria-hidden />}
+                      <span>{meta?.label}</span>
+                    </span>
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         </div>

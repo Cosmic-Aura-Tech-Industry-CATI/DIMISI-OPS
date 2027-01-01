@@ -1,6 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Megaphone, Pin, Paperclip, Search } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarDays,
+  CalendarHeart,
+  FileText,
+  Megaphone,
+  Paperclip,
+  Pin,
+  Search,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -58,13 +69,34 @@ function EmployeeNoticeBoard() {
         <Tabs value={type} onValueChange={(v) => setType(v as typeof type)}>
           <TabsList className="flex-wrap">
             <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="announcement">📢 News</TabsTrigger>
-            <TabsTrigger value="important">⚠ Important</TabsTrigger>
-            <TabsTrigger value="meeting">👥 Meetings</TabsTrigger>
-            <TabsTrigger value="holiday">🎉 Holidays</TabsTrigger>
-            <TabsTrigger value="maintenance">🛠 Maintenance</TabsTrigger>
-            <TabsTrigger value="event">📅 Events</TabsTrigger>
-            <TabsTrigger value="policy_update">📄 Policy</TabsTrigger>
+            <TabsTrigger value="announcement" className="gap-1.5">
+              <Megaphone className="h-3.5 w-3.5" aria-hidden />
+              News
+            </TabsTrigger>
+            <TabsTrigger value="important" className="gap-1.5">
+              <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+              Important
+            </TabsTrigger>
+            <TabsTrigger value="meeting" className="gap-1.5">
+              <Users className="h-3.5 w-3.5" aria-hidden />
+              Meetings
+            </TabsTrigger>
+            <TabsTrigger value="holiday" className="gap-1.5">
+              <CalendarHeart className="h-3.5 w-3.5" aria-hidden />
+              Holidays
+            </TabsTrigger>
+            <TabsTrigger value="maintenance" className="gap-1.5">
+              <Wrench className="h-3.5 w-3.5" aria-hidden />
+              Maintenance
+            </TabsTrigger>
+            <TabsTrigger value="event" className="gap-1.5">
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden />
+              Events
+            </TabsTrigger>
+            <TabsTrigger value="policy_update" className="gap-1.5">
+              <FileText className="h-3.5 w-3.5" aria-hidden />
+              Policy
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -109,8 +141,11 @@ function EmployeeNoticeBoard() {
                   </span>
                 )}
                 <div className="flex items-start gap-3">
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-border/60 bg-background/50 text-base">
-                    <span aria-hidden>{noticeTypeMeta[n.type]?.icon || "📢"}</span>
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[3px] border border-primary/25 bg-primary/10 text-[var(--primary-ink)]">
+                    {(() => {
+                      const Icon = noticeTypeMeta[n.type]?.icon || Megaphone;
+                      return <Icon className="h-4 w-4" aria-hidden />;
+                    })()}
                   </div>
                   <div className="min-w-0">
                     <h2 className="font-display text-lg font-semibold leading-snug">

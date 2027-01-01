@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Lock, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { ImagePlus, Lock, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -26,6 +26,10 @@ type Props = {
   /** Read-only fields shown for context. */
   readOnly: { label: string; value: string }[];
   currentPhone?: string;
+  /** Current profile banner image (when present, change/remove controls appear inside Edit Profile). */
+  banner?: string | null;
+  onBannerUpload?: (file: File) => Promise<void>;
+  onBannerRemove?: () => void;
 };
 
 export function EditProfileDialog({
@@ -34,10 +38,14 @@ export function EditProfileDialog({
   initials: _initials,
   readOnly,
   currentPhone,
+  banner,
+  onBannerUpload,
+  onBannerRemove,
 }: Props) {
   const { user, setUser } = useAuth();
   const updateProfileMutation = useUpdateProfileMutation();
   const profile = useEditableProfile();
+  const bannerInputRef = useRef<HTMLInputElement | null>(null);
 
   const [phone, setPhone] = useState(profile.phone ?? currentPhone ?? user?.phone ?? "");
   const [photo, setPhoto] = useState<string | null>(profile.photo ?? user?.avatar ?? null);
@@ -62,6 +70,18 @@ export function EditProfileDialog({
   }, [open, profile.phone, profile.photo, currentPhone, user]);
 
   const isPending = updateProfileMutation.isPending || isUploadingToCdn;
+
+  const handleBannerFileChange = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!file || !onBannerUpload) return;
+    try {
+      await onBannerUpload(file);
+      toast.success("Profile banner updated.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update banner.");
+    }
+  };
 
   const save = async () => {
     try {
@@ -204,6 +224,56 @@ export function EditProfileDialog({
             <p className="text-center text-xs text-emerald-600 dark:text-emerald-400">
               Image uploaded to storage. Click "Save changes" to apply.
             </p>
+          )}
+
+          {/* Profile Banner (shown in Edit Profile once a banner exists) */}
+          {banner && onBannerUpload && (
+            <div className="space-y-2">
+              <Label>Profile Banner</Label>
+              <div className="relative h-24 w-full overflow-hidden rounded-[3px] border border-border/60 bg-muted/40">
+                <img
+                  src={banner}
+                  alt="Current profile banner"
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute right-2 top-2 flex items-center gap-1.5">
+                  <input
+                    ref={bannerInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleBannerFileChange}
+                    className="hidden"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => bannerInputRef.current?.click()}
+                    className="h-7 gap-1 rounded-[3px] border border-[var(--glass-border)] bg-black/70 px-2.5 text-xs text-white backdrop-blur-md hover:bg-black/85"
+                  >
+                    <ImagePlus className="h-3.5 w-3.5" />
+                    Change
+                  </Button>
+                  {onBannerRemove && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() => {
+                        onBannerRemove();
+                        toast.success("Profile banner removed.");
+                      }}
+                      className="h-7 gap-1 rounded-[3px] px-2 text-xs"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
 
           {/* Phone Number */}

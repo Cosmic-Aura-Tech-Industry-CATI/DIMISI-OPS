@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { Copy, Eye, Pencil, Pin, PinOff, Trash2, Loader2 } from "lucide-react";
+import { Copy, Eye, Megaphone, Pencil, Pin, PinOff, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NoticeBadges, NoticeStatusBadge } from "@/components/notice-badges";
 import { cn } from "@/lib/utils";
@@ -119,9 +119,10 @@ export function AdminNoticeCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span aria-hidden className="text-base">
-              {noticeTypeMeta[n.type]?.icon || "📢"}
-            </span>
+            {(() => {
+              const Icon = noticeTypeMeta[n.type]?.icon || Megaphone;
+              return <Icon className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" aria-hidden />;
+            })()}
             <h3 className="truncate font-display text-base font-semibold">
               {n.headline || n.title}
             </h3>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { Paperclip, Loader2 } from "lucide-react";
+import { Megaphone, Paperclip, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,8 +65,11 @@ export function ViewNoticeDialog({
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <span aria-hidden>{noticeTypeMeta[notice.type]?.icon || "📢"}</span>{" "}
-                {notice.headline || notice.title}
+                {(() => {
+                  const Icon = noticeTypeMeta[notice.type]?.icon || Megaphone;
+                  return <Icon className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" aria-hidden />;
+                })()}
+                <span>{notice.headline || notice.title}</span>
               </DialogTitle>
               <DialogDescription>
                 {createdByName} · {formattedDate}
@@ -275,11 +278,18 @@ export function EditNoticeDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {noticeTypes.map((t) => (
-                        <SelectItem key={t} value={t}>
-                          {noticeTypeMeta[t]?.icon} {noticeTypeMeta[t]?.label}
-                        </SelectItem>
-                      ))}
+                      {noticeTypes.map((t) => {
+                        const meta = noticeTypeMeta[t];
+                        const Icon = meta?.icon;
+                        return (
+                          <SelectItem key={t} value={t}>
+                            <span className="inline-flex items-center gap-2">
+                              {Icon && <Icon className="h-3.5 w-3.5 text-[var(--primary-ink)]" aria-hidden />}
+                              <span>{meta?.label}</span>
+                            </span>
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                 </div>
