@@ -53,3 +53,11 @@ export interface ClaimRewardInput {
   employeeName: string;
   availableCoins: number;
 }
+
+export interface BuyRewardResult {
+  redemption?: unknown;
+  convertedCoins: number;
+  pointsDeducted: number;
+  remainingPoints: number;
+  remainingCoins: number;
+}

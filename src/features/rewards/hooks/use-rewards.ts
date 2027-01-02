@@ -1,81 +1,62 @@
 /**
- * React Query hook wrapping the Rewards localStorage service.
+ * React Query hook wrapping the real `/api/v1/rewards` API service.
  * Converts real employee points to spendable Coins using 5 Points = 1 Coin.
  */
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/api/client/query-keys";
 import {
-  REWARDS_STORAGE_KEY,
   REWARDS_UPDATED_EVENT,
   REWARD_CLAIMS_STORAGE_KEY,
   rewardsService,
+  type RewardQueryFilters,
 } from "../services/rewards.service";
 import {
   POINTS_PER_COIN,
   pointsToCoins,
+  type BuyRewardResult,
   type ClaimRewardInput,
   type RewardClaim,
   type RewardItem,
   type RewardPayload,
 } from "../types";
 
-export const rewardQueryKeys = {
-  all: ["rewards"] as const,
-  catalog: ["rewards", "catalog"] as const,
-  claims: ["rewards", "claims"] as const,
-};
-
 export interface UseRewardsOptions {
-  /** Current employee identifier for computing spent/available coins. */
+  /** Current employee identifier for filtering local claim history. */
   employeeId?: string;
   /** Canonical base points from Leaderboard / Employee Points SSoT. */
   basePoints?: number;
+  filters?: RewardQueryFilters;
 }
 
 export function useRewards(options: UseRewardsOptions = {}) {
-  const { employeeId = "", basePoints = 0 } = options;
+  const { employeeId = "", basePoints = 0, filters } = options;
   const queryClient = useQueryClient();
+  const [claims, setClaims] = useState<RewardClaim[]>(() => rewardsService.getClaims());
 
-  const rewardsQuery = useQuery<RewardItem[]>({
-    queryKey: rewardQueryKeys.catalog,
-    queryFn: () => rewardsService.getRewards(),
-    staleTime: Infinity,
-  });
-
-  const claimsQuery = useQuery<RewardClaim[]>({
-    queryKey: rewardQueryKeys.claims,
-    queryFn: () => rewardsService.getClaims(),
-    staleTime: Infinity,
+  const rewardsQuery = useQuery<RewardItem[], Error>({
+    queryKey: queryKeys.rewards.list(filters as Record<string, unknown> | undefined),
+    queryFn: () => rewardsService.getRewards(filters),
+    staleTime: 60_000,
+    retry: 1,
   });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    const refresh = () => {
-      void queryClient.invalidateQueries({ queryKey: rewardQueryKeys.all });
-    };
-
+    const syncClaims = () => setClaims(rewardsService.getClaims());
     const onStorage = (e: StorageEvent) => {
-      if (
-        e.key === REWARDS_STORAGE_KEY ||
-        e.key === REWARD_CLAIMS_STORAGE_KEY ||
-        e.key === null
-      ) {
-        refresh();
-      }
+      if (e.key === REWARD_CLAIMS_STORAGE_KEY || e.key === null) syncClaims();
     };
-
-    window.addEventListener(REWARDS_UPDATED_EVENT, refresh);
+    window.addEventListener(REWARDS_UPDATED_EVENT, syncClaims);
     window.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener(REWARDS_UPDATED_EVENT, refresh);
+      window.removeEventListener(REWARDS_UPDATED_EVENT, syncClaims);
       window.removeEventListener("storage", onStorage);
     };
-  }, [queryClient]);
+  }, []);
 
   const rewards = useMemo(() => rewardsQuery.data ?? [], [rewardsQuery.data]);
-  const claims = useMemo(() => claimsQuery.data ?? [], [claimsQuery.data]);
 
   const myClaims = useMemo(() => {
     if (!employeeId) return [];
@@ -130,11 +111,12 @@ export function useRewards(options: UseRewardsOptions = {}) {
   const availableCoins = pointsToCoins(remainingPoints);
   const leftoverPoints = remainingPoints % POINTS_PER_COIN;
 
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.rewards.all });
+
   const createReward = useMutation<RewardItem, Error, RewardPayload>({
-    mutationFn: (payload) => Promise.resolve(rewardsService.createReward(payload)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: rewardQueryKeys.all });
-    },
+    mutationFn: (payload) => rewardsService.createReward(payload),
+    onSuccess: invalidate,
   });
 
   const updateReward = useMutation<
@@ -142,27 +124,25 @@ export function useRewards(options: UseRewardsOptions = {}) {
     Error,
     { id: string; payload: RewardPayload }
   >({
-    mutationFn: ({ id, payload }) =>
-      Promise.resolve(rewardsService.updateReward(id, payload)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: rewardQueryKeys.all });
-    },
+    mutationFn: ({ id, payload }) => rewardsService.updateReward(id, payload),
+    onSuccess: invalidate,
   });
 
   const deleteReward = useMutation<void, Error, string>({
-    mutationFn: (id) => {
-      rewardsService.deleteReward(id);
-      return Promise.resolve();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: rewardQueryKeys.all });
-    },
+    mutationFn: (id) => rewardsService.deleteReward(id),
+    onSuccess: invalidate,
   });
 
-  const claimReward = useMutation<RewardClaim, Error, ClaimRewardInput>({
-    mutationFn: (input) => Promise.resolve(rewardsService.claimReward(input)),
+  const claimReward = useMutation<
+    { claim: RewardClaim; result: BuyRewardResult },
+    Error,
+    ClaimRewardInput
+  >({
+    mutationFn: (input) => rewardsService.claimReward(input),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: rewardQueryKeys.all });
+      setClaims(rewardsService.getClaims());
+      void invalidate();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboard.all });
     },
   });
 
@@ -179,7 +159,10 @@ export function useRewards(options: UseRewardsOptions = {}) {
     leftoverPoints,
     totalRedeemedCoins,
     totalRedeemedPoints,
-    isLoading: rewardsQuery.isLoading || claimsQuery.isLoading,
+    isLoading: rewardsQuery.isLoading,
+    isError: rewardsQuery.isError,
+    error: rewardsQuery.error,
+    refetch: rewardsQuery.refetch,
     createReward,
     updateReward,
     deleteReward,

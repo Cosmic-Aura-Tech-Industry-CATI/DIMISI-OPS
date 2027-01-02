@@ -1,53 +1,33 @@
 /**
- * React Query hook wrapping the Events localStorage service.
- * Keeps views synchronized across the current tab (`dimisi-events-updated`)
- * and other browser tabs (`storage`).
+ * TanStack Query hook wrapping the real `/api/v1/meetings` API service.
  */
 
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/api/client/query-keys";
 import {
-  EVENTS_STORAGE_KEY,
-  EVENTS_UPDATED_EVENT,
   eventsService,
   getEventTemporalStatus,
   getEventTimestamp,
+  type EventQueryFilters,
 } from "../services/events.service";
 import type { EventItem, EventPayload } from "../types";
 
-export const eventQueryKeys = {
-  all: ["events"] as const,
-};
+export interface UseEventsOptions {
+  mode?: "admin" | "employee";
+  filters?: EventQueryFilters;
+}
 
-export function useEvents() {
+export function useEvents(options: UseEventsOptions = {}) {
+  const { filters } = options;
   const queryClient = useQueryClient();
 
-  const query = useQuery<EventItem[]>({
-    queryKey: eventQueryKeys.all,
-    queryFn: () => eventsService.getEvents(),
-    staleTime: Infinity,
+  const query = useQuery<EventItem[], Error>({
+    queryKey: queryKeys.meetings.list(filters as Record<string, unknown> | undefined),
+    queryFn: () => eventsService.getEvents(filters),
+    staleTime: 60_000,
+    retry: 1,
   });
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const refresh = () => {
-      void queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
-    };
-
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === EVENTS_STORAGE_KEY || e.key === null) {
-        refresh();
-      }
-    };
-
-    window.addEventListener(EVENTS_UPDATED_EVENT, refresh);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener(EVENTS_UPDATED_EVENT, refresh);
-      window.removeEventListener("storage", onStorage);
-    };
-  }, [queryClient]);
 
   const events = useMemo(() => query.data ?? [], [query.data]);
 
@@ -67,35 +47,28 @@ export function useEvents() {
       }
     }
 
-    // Soonest upcoming first; most recent past first
     upcoming.sort((a, b) => getEventTimestamp(a) - getEventTimestamp(b));
     past.sort((a, b) => getEventTimestamp(b) - getEventTimestamp(a));
 
     return { upcomingEvents: upcoming, pastEvents: past, todayCount: today };
   }, [events]);
 
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.meetings.all });
+
   const createMutation = useMutation<EventItem, Error, EventPayload>({
-    mutationFn: (payload) => Promise.resolve(eventsService.createEvent(payload)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
-    },
+    mutationFn: (payload) => eventsService.createEvent(payload),
+    onSuccess: invalidate,
   });
 
   const updateMutation = useMutation<EventItem, Error, { id: string; payload: EventPayload }>({
-    mutationFn: ({ id, payload }) => Promise.resolve(eventsService.updateEvent(id, payload)),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
-    },
+    mutationFn: ({ id, payload }) => eventsService.updateEvent(id, payload),
+    onSuccess: invalidate,
   });
 
   const deleteMutation = useMutation<void, Error, string>({
-    mutationFn: (id) => {
-      eventsService.deleteEvent(id);
-      return Promise.resolve();
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
-    },
+    mutationFn: (id) => eventsService.deleteEvent(id),
+    onSuccess: invalidate,
   });
 
   return {
@@ -104,6 +77,9 @@ export function useEvents() {
     pastEvents,
     todayCount,
     isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
     createEvent: createMutation,
     updateEvent: updateMutation,
     deleteEvent: deleteMutation,

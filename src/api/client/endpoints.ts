@@ -77,6 +77,21 @@ export const API_ENDPOINTS = {
   leaderboard: {
     get: "/leaderboard",
   },
+  meetings: {
+    list: "/meetings",
+    byId: (id: string) => `/meetings/${id}`,
+    create: "/meetings",
+    update: (id: string) => `/meetings/${id}`,
+    delete: (id: string) => `/meetings/${id}`,
+  },
+  rewards: {
+    list: "/rewards",
+    byId: (id: string) => `/rewards/${id}`,
+    create: "/rewards",
+    update: (id: string) => `/rewards/${id}`,
+    delete: (id: string) => `/rewards/${id}`,
+    buy: (id: string) => `/rewards/${id}/buy`,
+  },
   notices: {
     list: "/notices",
     detail: (id: string) => `/notices/${id}`,

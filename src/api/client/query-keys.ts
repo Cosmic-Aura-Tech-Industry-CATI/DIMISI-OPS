@@ -63,6 +63,16 @@ export const queryKeys = {
     all: ["leaderboard"] as const,
     get: (limit?: number) => ["leaderboard", limit] as const,
   },
+  meetings: {
+    all: ["meetings"] as const,
+    list: (filters?: Record<string, unknown>) => ["meetings", "list", filters] as const,
+    detail: (id: string) => ["meetings", "detail", id] as const,
+  },
+  rewards: {
+    all: ["rewards"] as const,
+    list: (filters?: Record<string, unknown>) => ["rewards", "list", filters] as const,
+    detail: (id: string) => ["rewards", "detail", id] as const,
+  },
   accounts: {
     all: ["accounts"] as const,
     list: (filters?: Record<string, unknown>) => ["accounts", "list", filters] as const,

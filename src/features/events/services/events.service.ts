@@ -1,65 +1,234 @@
 /**
- * Frontend persistence service for the Events module.
- * Backed by localStorage (`dimisi-events`) with same-tab custom event dispatch
- * and cross-tab `storage` listener compatibility. No backend API calls.
+ * API service for the Events module.
+ * Backed by the real internal Dimisi Ops Meetings API (`dimisi-ops-backend/modules/meeting`),
+ * protected by `protect` (`tokenType: "user"`):
+ *   - GET    /api/v1/meetings      (all workspace users)
+ *   - GET    /api/v1/meetings/:id  (all workspace users)
+ *   - POST   /api/v1/meetings      (director / admin)
+ *   - PATCH  /api/v1/meetings/:id  (director / admin)
+ *   - DELETE /api/v1/meetings/:id  (director / admin)
  */
 
-import type { EventDocument, EventItem, EventPayload, EventTemporalStatus } from "../types";
+import { apiClient, http } from "@/api/client/client";
+import { API_ENDPOINTS } from "@/api/client/endpoints";
+import type {
+  EventCreator,
+  EventDocument,
+  EventItem,
+  EventPayload,
+  EventTemporalStatus,
+} from "../types";
 
-export const EVENTS_STORAGE_KEY = "dimisi-events";
-export const EVENTS_UPDATED_EVENT = "dimisi-events-updated";
-
-/** Safe browser storage limit per attached document (2 MB). */
 export const MAX_EVENT_DOCUMENT_BYTES = 2 * 1024 * 1024;
 export const ALLOWED_EVENT_DOCUMENT_EXTENSIONS = [".pdf", ".doc", ".docx", ".txt"] as const;
 
-function canUseStorage(): boolean {
-  return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+export interface EventQueryFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  candidateType?: string;
+  from?: string;
+  to?: string;
 }
 
-function generateEventId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `evt_${crypto.randomUUID()}`;
+function toLocalIsoDatePart(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return getTodayDateString();
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return getTodayDateString();
+  return getTodayDateString(parsed);
+}
+
+function toLocalTimePart(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "00:00";
+  const trimmed = value.trim();
+  if (/^\d{2}:\d{2}$/.test(trimmed)) return trimmed;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return "00:00";
+  const hh = String(parsed.getHours()).padStart(2, "0");
+  const mm = String(parsed.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function mapCreatedBy(raw: unknown): EventCreator {
+  if (raw && typeof raw === "object") {
+    const rec = raw as Record<string, unknown>;
+    const name = typeof rec.name === "string" && rec.name.trim() ? rec.name.trim() : "Admin";
+    return {
+      id: rec._id || rec.id ? String(rec._id ?? rec.id) : undefined,
+      name,
+      role: typeof rec.role === "string" ? rec.role : undefined,
+    };
   }
-  return `evt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  return { name: "Admin" };
 }
 
-function notifyEventsUpdated(): void {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(EVENTS_UPDATED_EVENT));
+/**
+ * Maps a raw MongoDB Meeting document from `/api/v1/meetings` into `EventItem`.
+ */
+export function mapMeetingToEventItem(raw: unknown): EventItem | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const id = String(r._id ?? r.id ?? "").trim();
+  const title = typeof r.title === "string" ? r.title.trim() : "";
+  if (!id || !title) return null;
+
+  const dateTimeSource = r.dateTime ?? r.date ?? r.startDate;
+  const url =
+    typeof r.url === "string" && r.url.trim()
+      ? r.url.trim()
+      : typeof r.registrationUrl === "string" && r.registrationUrl.trim()
+        ? r.registrationUrl.trim()
+        : undefined;
+
+  return {
+    id,
+    title,
+    description: typeof r.description === "string" ? r.description : "",
+    date: toLocalIsoDatePart(dateTimeSource),
+    time: toLocalTimePart(dateTimeSource),
+    meetLink: url,
+    createdBy: mapCreatedBy(r.createdBy),
+    createdAt:
+      typeof r.createdAt === "string" ? r.createdAt : new Date().toISOString(),
+    updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : undefined,
+    registrationUrl: url,
+    isActive: typeof r.isActive === "boolean" ? r.isActive : undefined,
+    candidateType:
+      typeof r.candidateType === "string"
+        ? (r.candidateType as EventItem["candidateType"])
+        : undefined,
+    selectedEmployees: Array.isArray(r.selectedEmployees)
+      ? r.selectedEmployees.map((emp) => String(emp))
+      : undefined,
+  };
 }
 
-function readRawEvents(): EventItem[] {
-  if (!canUseStorage()) return [];
-  try {
-    const raw = window.localStorage.getItem(EVENTS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is EventItem =>
-        Boolean(item) &&
-        typeof item === "object" &&
-        typeof (item as EventItem).id === "string" &&
-        typeof (item as EventItem).title === "string" &&
-        typeof (item as EventItem).date === "string" &&
-        typeof (item as EventItem).time === "string",
-    );
-  } catch {
-    return [];
+function extractMeetingsArray(responseData: unknown): EventItem[] {
+  const data = responseData as Record<string, unknown> | unknown[] | null | undefined;
+  const rawList = Array.isArray(data)
+    ? data
+    : Array.isArray((data as Record<string, unknown> | null)?.meetings)
+      ? ((data as Record<string, unknown>).meetings as unknown[])
+      : Array.isArray(
+            ((data as Record<string, unknown> | null)?.data as Record<string, unknown> | null)
+              ?.meetings,
+          )
+        ? (
+            ((data as Record<string, unknown>).data as Record<string, unknown>)
+              .meetings as unknown[]
+          )
+        : [];
+  return rawList
+    .map(mapMeetingToEventItem)
+    .filter((item): item is EventItem => item !== null);
+}
+
+/**
+ * Combines local `YYYY-MM-DD` and `HH:mm` into a valid ISO timestamp string.
+ */
+function buildMeetingDateTimeIso(date: string, time: string): string {
+  const safeTime = /^\d{2}:\d{2}$/.test(time) ? time : "10:00";
+  const local = new Date(`${date}T${safeTime}:00`);
+  if (!Number.isNaN(local.getTime())) {
+    return local.toISOString();
   }
+  return new Date(`${date}T10:00:00.000Z`).toISOString();
 }
 
-function writeRawEvents(events: EventItem[]): void {
-  if (!canUseStorage()) return;
-  try {
-    window.localStorage.setItem(EVENTS_STORAGE_KEY, JSON.stringify(events));
-  } catch {
-    throw new Error(
-      "Unable to save event in browser storage. Try removing or using a smaller document attachment.",
-    );
+export function mapEventPayloadToMeeting(
+  payload: EventPayload,
+  isCreate: boolean,
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    title: payload.title.trim(),
+    description: payload.description.trim(),
+    dateTime: buildMeetingDateTimeIso(payload.date, payload.time),
+  };
+
+  const trimmedUrl = payload.meetLink?.trim();
+  if (trimmedUrl) {
+    body.url = trimmedUrl;
+  } else if (!isCreate) {
+    body.url = "";
   }
-  notifyEventsUpdated();
+
+  const candidateType = payload.candidateType ?? "all_employees";
+  if (isCreate) {
+    body.candidateType = candidateType;
+    body.allEmployees = candidateType !== "selected_employees";
+  } else if (payload.candidateType) {
+    body.candidateType = payload.candidateType;
+    body.allEmployees = payload.candidateType !== "selected_employees";
+  }
+
+  if (payload.candidateType === "selected_employees" && payload.selectedEmployees) {
+    body.selectedEmployees = payload.selectedEmployees;
+  }
+
+  return body;
+}
+
+export function isAuthBlockedError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const rec = err as {
+    status?: unknown;
+    statusCode?: unknown;
+    response?: { status?: unknown };
+  };
+  const status = Number(rec.status ?? rec.statusCode ?? rec.response?.status);
+  return status === 401 || status === 403;
+}
+
+export async function getEvents(filters?: EventQueryFilters): Promise<EventItem[]> {
+  const res = await apiClient.get<unknown>(API_ENDPOINTS.meetings.list, {
+    params: {
+      page: filters?.page ?? 1,
+      limit: filters?.limit ?? 100,
+      ...(filters?.search ? { search: filters.search } : {}),
+      ...(filters?.candidateType ? { candidateType: filters.candidateType } : {}),
+      ...(filters?.from ? { from: filters.from } : {}),
+      ...(filters?.to ? { to: filters.to } : {}),
+    },
+  });
+  return extractMeetingsArray(res.data);
+}
+
+export async function getEventById(id: string): Promise<EventItem | null> {
+  const res = await http.get<{ meeting?: unknown; data?: { meeting?: unknown } }>(
+    API_ENDPOINTS.meetings.byId(id),
+  );
+  const raw = res?.meeting ?? res?.data?.meeting ?? res;
+  return mapMeetingToEventItem(raw);
+}
+
+export async function createEvent(payload: EventPayload): Promise<EventItem> {
+  const body = mapEventPayloadToMeeting(payload, true);
+  const res = await http.post<{ meeting?: unknown; data?: { meeting?: unknown } }>(
+    API_ENDPOINTS.meetings.create,
+    body,
+  );
+  const raw = res?.meeting ?? res?.data?.meeting ?? res;
+  const mapped = mapMeetingToEventItem(raw);
+  if (!mapped) throw new Error("Unexpected response from meeting creation endpoint.");
+  return mapped;
+}
+
+export async function updateEvent(id: string, payload: EventPayload): Promise<EventItem> {
+  const body = mapEventPayloadToMeeting(payload, false);
+  const res = await http.patch<{ meeting?: unknown; data?: { meeting?: unknown } }>(
+    API_ENDPOINTS.meetings.update(id),
+    body,
+  );
+  const raw = res?.meeting ?? res?.data?.meeting ?? res;
+  const mapped = mapMeetingToEventItem(raw);
+  if (!mapped) throw new Error("Unexpected response from meeting update endpoint.");
+  return mapped;
+}
+
+export async function deleteEvent(id: string): Promise<void> {
+  await http.delete(API_ENDPOINTS.meetings.delete(id));
 }
 
 export function getEventTimestamp(event: Pick<EventItem, "date" | "time">): number {
@@ -89,7 +258,7 @@ export function isValidMeetUrl(value?: string): boolean {
   if (!value) return false;
   try {
     const url = new URL(value.trim());
-    return url.protocol === "https:";
+    return url.protocol === "https:" || url.protocol === "http:";
   } catch {
     return false;
   }
@@ -120,7 +289,7 @@ export function formatEventTime(timeStr: string): string {
 }
 
 export function formatFileSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
@@ -128,96 +297,27 @@ export function formatFileSize(bytes: number): string {
 
 export function validateEventDocumentFile(file: File): string | null {
   const lower = file.name.toLowerCase();
-  const hasAllowedExt = ALLOWED_EVENT_DOCUMENT_EXTENSIONS.some((ext) => lower.endsWith(ext));
-  if (!hasAllowedExt) {
-    return "Only PDF, DOC, DOCX, or TXT files are supported.";
+  const allowed = ALLOWED_EVENT_DOCUMENT_EXTENSIONS.some((ext) => lower.endsWith(ext));
+  if (!allowed) {
+    return `Only ${ALLOWED_EVENT_DOCUMENT_EXTENSIONS.join(", ")} files are supported.`;
   }
   if (file.size > MAX_EVENT_DOCUMENT_BYTES) {
-    return `File exceeds the ${formatFileSize(MAX_EVENT_DOCUMENT_BYTES)} browser storage limit.`;
+    return `File is too large (${formatFileSize(file.size)}). Maximum allowed size is ${formatFileSize(MAX_EVENT_DOCUMENT_BYTES)}.`;
   }
   return null;
 }
 
 export function triggerEventDocumentDownload(doc: EventDocument): void {
   const href = doc.dataUrl || doc.url;
-  if (!href || typeof document === "undefined") return;
+  if (!href) return;
   const link = document.createElement("a");
   link.href = href;
   link.download = doc.name || "event-document";
   link.rel = "noopener noreferrer";
+  if (!doc.dataUrl) link.target = "_blank";
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-}
-
-/**
- * Returns all saved events sorted chronologically (nearest first).
- */
-export function getEvents(): EventItem[] {
-  const items = readRawEvents();
-  return [...items].sort((a, b) => getEventTimestamp(a) - getEventTimestamp(b));
-}
-
-export function getEventById(id: string): EventItem | undefined {
-  return readRawEvents().find((item) => item.id === id);
-}
-
-export function createEvent(payload: EventPayload): EventItem {
-  const nowIso = new Date().toISOString();
-  const next: EventItem = {
-    id: generateEventId(),
-    title: payload.title.trim(),
-    description: payload.description.trim(),
-    date: payload.date,
-    time: payload.time,
-    ...(payload.meetLink?.trim() ? { meetLink: payload.meetLink.trim() } : {}),
-    ...(payload.document ? { document: payload.document } : {}),
-    createdBy: payload.createdBy ?? { name: "Admin" },
-    createdAt: nowIso,
-  };
-  const existing = readRawEvents();
-  writeRawEvents([...existing, next]);
-  return next;
-}
-
-export function updateEvent(id: string, payload: EventPayload): EventItem {
-  const existing = readRawEvents();
-  const idx = existing.findIndex((item) => item.id === id);
-  if (idx === -1) {
-    throw new Error("Event not found. It may have been deleted.");
-  }
-  const current = existing[idx];
-  const nextMeetLink = payload.meetLink?.trim() || undefined;
-  const nextDocument =
-    payload.document === null ? undefined : (payload.document ?? current.document);
-
-  const updated: EventItem = {
-    ...current,
-    title: payload.title.trim(),
-    description: payload.description.trim(),
-    date: payload.date,
-    time: payload.time,
-    meetLink: nextMeetLink,
-    document: nextDocument,
-    updatedAt: new Date().toISOString(),
-  };
-
-  if (!updated.meetLink) delete updated.meetLink;
-  if (!updated.document) delete updated.document;
-
-  const list = [...existing];
-  list[idx] = updated;
-  writeRawEvents(list);
-  return updated;
-}
-
-export function deleteEvent(id: string): void {
-  const existing = readRawEvents();
-  const filtered = existing.filter((item) => item.id !== id);
-  if (filtered.length === existing.length) {
-    throw new Error("Event not found. It may have already been deleted.");
-  }
-  writeRawEvents(filtered);
 }
 
 export const eventsService = {

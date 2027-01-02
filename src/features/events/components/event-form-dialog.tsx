@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   Calendar as CalendarIcon,
   CalendarDays,
-  FileText,
   Loader2,
-  Paperclip,
-  Trash2,
   Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,14 +21,8 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import {
-  MAX_EVENT_DOCUMENT_BYTES,
-  formatFileSize,
-  getTodayDateString,
-  isValidMeetUrl,
-  validateEventDocumentFile,
-} from "../services/events.service";
-import type { EventDocument, EventItem, EventPayload } from "../types";
+import { getTodayDateString, isValidMeetUrl } from "../services/events.service";
+import type { EventItem, EventPayload } from "../types";
 
 export interface EventFormDialogProps {
   open: boolean;
@@ -47,7 +38,6 @@ interface FormErrors {
   date?: string;
   time?: string;
   meetLink?: string;
-  document?: string;
   form?: string;
 }
 
@@ -78,18 +68,6 @@ function formatDisplayDate(isoDate: string): string {
   });
 }
 
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error("Could not read the selected file."));
-    };
-    reader.onerror = () => reject(new Error("Could not read the selected file."));
-    reader.readAsDataURL(file);
-  });
-}
-
 export function EventFormDialog({
   open,
   onOpenChange,
@@ -98,7 +76,6 @@ export function EventFormDialog({
   onSubmit,
 }: EventFormDialogProps) {
   const isEditing = Boolean(initialEvent);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -106,9 +83,6 @@ export function EventFormDialog({
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [time, setTime] = useState("10:00");
   const [meetLink, setMeetLink] = useState("");
-  const [document, setDocument] = useState<EventDocument | null>(null);
-  const [documentRemoved, setDocumentRemoved] = useState(false);
-  const [readingFile, setReadingFile] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => {
@@ -119,66 +93,21 @@ export function EventFormDialog({
       setDate(initialEvent.date);
       setTime(initialEvent.time);
       setMeetLink(initialEvent.meetLink ?? "");
-      setDocument(initialEvent.document ?? null);
-      setDocumentRemoved(false);
     } else {
       setTitle("");
       setDescription("");
       setDate(getTodayDateString());
       setTime("10:00");
       setMeetLink("");
-      setDocument(null);
-      setDocumentRemoved(false);
     }
     setDatePickerOpen(false);
     setErrors({});
-    if (fileInputRef.current) fileInputRef.current.value = "";
   }, [open, initialEvent]);
-
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const validationError = validateEventDocumentFile(file);
-    if (validationError) {
-      setErrors((prev) => ({ ...prev, document: validationError }));
-      e.target.value = "";
-      return;
-    }
-
-    setReadingFile(true);
-    setErrors((prev) => ({ ...prev, document: undefined, form: undefined }));
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      setDocument({
-        name: file.name,
-        size: file.size,
-        type: file.type || "application/octet-stream",
-        dataUrl,
-      });
-      setDocumentRemoved(false);
-    } catch (err) {
-      setErrors((prev) => ({
-        ...prev,
-        document: err instanceof Error ? err.message : "Failed to load attachment.",
-      }));
-    } finally {
-      setReadingFile(false);
-      e.target.value = "";
-    }
-  };
-
-  const handleRemoveDocument = () => {
-    setDocument(null);
-    setDocumentRemoved(true);
-    setErrors((prev) => ({ ...prev, document: undefined }));
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
     if (!title.trim()) next.title = "Event title is required.";
-    else if (title.trim().length > 120) next.title = "Title must be 120 characters or fewer.";
+    else if (title.trim().length > 150) next.title = "Title must be 150 characters or fewer.";
 
     if (!description.trim()) next.description = "Description is required.";
     else if (description.trim().length > 2000)
@@ -189,7 +118,7 @@ export function EventFormDialog({
 
     const trimmedMeet = meetLink.trim();
     if (trimmedMeet && !isValidMeetUrl(trimmedMeet)) {
-      next.meetLink = "Meeting link must be a valid https:// URL.";
+      next.meetLink = "Meeting link must be a valid http:// or https:// URL.";
     }
     return next;
   };
@@ -210,16 +139,25 @@ export function EventFormDialog({
         date,
         time,
         meetLink: meetLink.trim() || undefined,
-        document: documentRemoved ? null : document,
       });
+      onOpenChange(false);
     } catch (err) {
+      const apiMsg =
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" &&
+              err !== null &&
+              "message" in err &&
+              typeof (err as { message?: unknown }).message === "string"
+            ? (err as { message: string }).message
+            : null;
       setErrors({
-        form: err instanceof Error ? err.message : "Could not save event. Please try again.",
+        form: apiMsg || "Could not save event. Please try again.",
       });
     }
   };
 
-  const busy = isSubmitting || readingFile;
+  const busy = isSubmitting;
 
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
@@ -236,8 +174,8 @@ export function EventFormDialog({
             </div>
             <DialogDescription>
               {isEditing
-                ? "Update the event schedule, meeting link, or attached document."
-                : "Schedule a company event with optional meeting link and reference document."}
+                ? "Update the event schedule or meeting link."
+                : "Schedule a company event with an optional meeting link."}
             </DialogDescription>
           </DialogHeader>
 
@@ -253,7 +191,10 @@ export function EventFormDialog({
 
           {/* Title */}
           <div className="space-y-1.5">
-            <Label htmlFor="event-title" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <Label
+              htmlFor="event-title"
+              className="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+            >
               Title <span className="text-destructive">*</span>
             </Label>
             <Input
@@ -264,7 +205,7 @@ export function EventFormDialog({
                 if (errors.title) setErrors((p) => ({ ...p, title: undefined }));
               }}
               placeholder="e.g., Q1 All-Hands Sync"
-              maxLength={120}
+              maxLength={150}
               disabled={busy}
               aria-invalid={Boolean(errors.title)}
             />
@@ -274,7 +215,10 @@ export function EventFormDialog({
           {/* Date & Time */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="event-date" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <Label
+                htmlFor="event-date"
+                className="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+              >
                 Date <span className="text-destructive">*</span>
               </Label>
               <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
@@ -291,7 +235,10 @@ export function EventFormDialog({
                       errors.date && "border-destructive",
                     )}
                   >
-                    <CalendarIcon className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" aria-hidden />
+                    <CalendarIcon
+                      className="h-4 w-4 shrink-0 text-[var(--primary-ink)]"
+                      aria-hidden
+                    />
                     <span className="truncate">
                       {date ? formatDisplayDate(date) : "Pick a date"}
                     </span>
@@ -329,7 +276,10 @@ export function EventFormDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="event-time" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <Label
+                htmlFor="event-time"
+                className="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+              >
                 Time <span className="text-destructive">*</span>
               </Label>
               <Input
@@ -349,7 +299,10 @@ export function EventFormDialog({
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label htmlFor="event-description" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <Label
+              htmlFor="event-description"
+              className="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+            >
               Description <span className="text-destructive">*</span>
             </Label>
             <Textarea
@@ -365,13 +318,19 @@ export function EventFormDialog({
               disabled={busy}
               aria-invalid={Boolean(errors.description)}
             />
-            {errors.description && <p className="text-xs text-destructive">{errors.description}</p>}
+            {errors.description && (
+              <p className="text-xs text-destructive">{errors.description}</p>
+            )}
           </div>
 
           {/* Meeting Link */}
           <div className="space-y-1.5">
-            <Label htmlFor="event-meet-link" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Meeting Link <span className="font-normal normal-case text-muted-foreground/75">(optional)</span>
+            <Label
+              htmlFor="event-meet-link"
+              className="text-xs font-medium uppercase tracking-wider text-muted-foreground"
+            >
+              Meeting Link{" "}
+              <span className="font-normal normal-case text-muted-foreground/75">(optional)</span>
             </Label>
             <div className="relative">
               <Video
@@ -393,72 +352,6 @@ export function EventFormDialog({
               />
             </div>
             {errors.meetLink && <p className="text-xs text-destructive">{errors.meetLink}</p>}
-          </div>
-
-          {/* Document attachment */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="event-document" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Document <span className="font-normal normal-case text-muted-foreground/75">(optional)</span>
-              </Label>
-              <span className="text-[11px] text-muted-foreground">
-                PDF, DOC, DOCX, TXT · max {formatFileSize(MAX_EVENT_DOCUMENT_BYTES)}
-              </span>
-            </div>
-
-            {document ? (
-              <div className="flex items-center justify-between gap-2 rounded-[3px] border border-[var(--glass-border)] bg-secondary/45 px-3 py-2 text-xs">
-                <span className="flex min-w-0 items-center gap-2">
-                  <FileText className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" aria-hidden />
-                  <span className="truncate font-medium text-foreground">{document.name}</span>
-                  <span className="shrink-0 text-muted-foreground">
-                    ({formatFileSize(document.size)})
-                  </span>
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  onClick={handleRemoveDocument}
-                  disabled={busy}
-                  aria-label="Remove attachment"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            ) : (
-              <label
-                htmlFor="event-document"
-                className="flex cursor-pointer items-center justify-center gap-2 rounded-[3px] border border-dashed border-[var(--glass-border-hover)] bg-secondary/25 px-4 py-4 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:bg-secondary/45 hover:text-foreground"
-              >
-                {readingFile ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin text-[var(--primary-ink)]" />
-                    <span>Reading attachment…</span>
-                  </>
-                ) : (
-                  <>
-                    <Paperclip className="h-4 w-4 text-[var(--primary-ink)]" aria-hidden />
-                    <span>Click to attach a PDF or DOC file</span>
-                  </>
-                )}
-              </label>
-            )}
-            <input
-              ref={fileInputRef}
-              id="event-document"
-              type="file"
-              accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-              className="sr-only"
-              disabled={busy}
-              onChange={(e) => void handleFileChange(e)}
-            />
-            {errors.document && (
-              <p role="alert" className="text-xs text-destructive">
-                {errors.document}
-              </p>
-            )}
           </div>
 
           <DialogFooter className="gap-2 pt-2">

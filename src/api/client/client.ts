@@ -132,7 +132,12 @@ apiClient.interceptors.response.use(
       url.includes("/auth/resend-otp") ||
       url.includes("/auth/refresh");
 
-    const canRetry = status === 401 && !!config && !config._retried && !isAuthEndpoint;
+    const rawErrData = error.response?.data as { message?: string; error?: string } | undefined;
+    const rawErrMsg = String(rawErrData?.message ?? rawErrData?.error ?? "").toLowerCase();
+    const isPanelMismatch = rawErrMsg.includes("not valid for this panel");
+
+    const canRetry =
+      status === 401 && !!config && !config._retried && !isAuthEndpoint && !isPanelMismatch;
 
     if (canRetry) {
       config._retried = true;

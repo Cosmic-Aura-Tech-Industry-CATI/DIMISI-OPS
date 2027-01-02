@@ -1,7 +1,6 @@
 /**
  * Type definitions for the Events module.
- * Currently backed by localStorage (`dimisi-events`); structured so the service
- * can later swap to backend API endpoints without changing UI components.
+ * Integrated with verified backend endpoints in `modules/adminPanel/event`.
  */
 
 export interface EventDocument {
@@ -18,6 +17,13 @@ export interface EventCreator {
   role?: string;
 }
 
+export type MeetingCandidateType =
+  | "all_employees"
+  | "all_directors"
+  | "all_admins"
+  | "all_members"
+  | "selected_employees";
+
 export interface EventItem {
   id: string;
   title: string;
@@ -31,6 +37,25 @@ export interface EventItem {
   createdBy: EventCreator;
   createdAt: string;
   updatedAt?: string;
+
+  /** Optional backend Event schema metadata */
+  slug?: string;
+  startDate?: string;
+  endDate?: string;
+  location?: string;
+  venueDetails?: string;
+  mode?: string;
+  status?: string;
+  type?: string;
+  category?: string;
+  coverImage?: string;
+  registrationUrl?: string;
+  highlights?: string[];
+  attendeesCount?: number;
+  isFeatured?: boolean;
+  isActive?: boolean;
+  candidateType?: MeetingCandidateType;
+  selectedEmployees?: string[];
 }
 
 export interface EventPayload {
@@ -41,6 +66,24 @@ export interface EventPayload {
   meetLink?: string;
   document?: EventDocument | null;
   createdBy?: EventCreator;
+
+  /** Optional backend Event v2 fields */
+  startDate?: string;
+  endDate?: string;
+  location?: string;
+  venueDetails?: string;
+  mode?: string;
+  status?: string;
+  type?: string;
+  category?: string;
+  coverImage?: string;
+  coverImagePublicId?: string;
+  registrationUrl?: string;
+  highlights?: string[];
+  isFeatured?: boolean;
+  isActive?: boolean;
+  candidateType?: MeetingCandidateType;
+  selectedEmployees?: string[];
 }
 
 export type EventTemporalStatus = "upcoming" | "today" | "past";

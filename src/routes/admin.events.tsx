@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarCheck2, CalendarDays, History, Plus, Search, X } from "lucide-react";
+import { AlertCircle, CalendarCheck2, CalendarDays, History, Plus, RefreshCw, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import { StatCard } from "@/components/stat-card";
@@ -41,10 +41,13 @@ function AdminEventsPage() {
     pastEvents,
     todayCount,
     isLoading,
+    isError,
+    error,
+    refetch,
     createEvent,
     updateEvent,
     deleteEvent,
-  } = useEvents();
+  } = useEvents({ mode: "admin" });
 
   const [tab, setTab] = useState<EventFilterTab>("all");
   const [search, setSearch] = useState("");
@@ -99,6 +102,7 @@ function AdminEventsPage() {
       toast.success("Event created.");
     }
     setEditingEvent(null);
+    setFormOpen(false);
   };
 
   const handleConfirmDelete = async () => {
@@ -189,6 +193,28 @@ function AdminEventsPage() {
           )}
         </div>
       </section>
+
+      {/* Error state */}
+      {isError && (
+        <div
+          role="alert"
+          className="glass flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-destructive/35 bg-destructive/10 p-4 text-sm text-destructive"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error?.message || "Failed to load events from the server."}</span>
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void refetch()}
+            className="gap-1.5 rounded-[3px]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </Button>
+        </div>
+      )}
 
       {/* Event list */}
       {isLoading ? (

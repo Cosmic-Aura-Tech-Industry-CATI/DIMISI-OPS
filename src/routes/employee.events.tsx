@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarDays, Search, X } from "lucide-react";
+import { AlertCircle, CalendarDays, RefreshCw, Search, X } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,9 @@ export const Route = createFileRoute("/employee/events")({
 });
 
 function EmployeeEventsPage() {
-  const { events, upcomingEvents, pastEvents, isLoading } = useEvents();
+  const { events, upcomingEvents, pastEvents, isLoading, isError, error, refetch } = useEvents({
+    mode: "employee",
+  });
 
   const [tab, setTab] = useState<EventFilterTab>("upcoming");
   const [search, setSearch] = useState("");
@@ -89,6 +91,28 @@ function EmployeeEventsPage() {
           )}
         </div>
       </section>
+
+      {/* Error state */}
+      {isError && (
+        <div
+          role="alert"
+          className="glass flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-destructive/35 bg-destructive/10 p-4 text-sm text-destructive"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error?.message || "Failed to load events from the server."}</span>
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void refetch()}
+            className="gap-1.5 rounded-[3px]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Retry
+          </Button>
+        </div>
+      )}
 
       {/* Event list */}
       {isLoading ? (
